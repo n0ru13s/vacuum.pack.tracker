@@ -20,4 +20,8 @@ Open the site in Chrome, then choose "Add to Home screen" from the menu.
 - `tests/` holds a smoke test and made-up sample data.
 - `CLAUDE.md` has notes for working on the code.
 
+## Licence
+
+MIT. See `LICENSE`. The bundled jsQR library is under Apache 2.0; see `vendor/JSQR-LICENSE`.
+
 Not affiliated with Zwilling.

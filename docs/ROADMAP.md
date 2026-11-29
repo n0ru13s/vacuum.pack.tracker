@@ -21,7 +21,6 @@ These could not be tested without a real device.
 - [ ] Decide the label for "Move" ("Move to…" or "Change location").
 - [ ] Decide whether a scan of a known container should pause to confirm the code.
 - [ ] Decide whether imported names keep the dash ("Detour - Bottle Neck").
-- [ ] Choose a licence for the repository.
 - [ ] Anything else that comes up.
 
 ## Later: alerts
