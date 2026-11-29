@@ -1,0 +1,37 @@
+# Roadmap
+
+## Now: get it onto the phone
+
+- [ ] Turn on GitHub Pages (Settings, Pages, deploy from `main`, root).
+- [ ] Install from Chrome with "Add to Home screen".
+- [ ] Import the Zwilling export from the menu.
+
+## Next: test on the phone
+
+These could not be tested without a real device.
+
+- [ ] Live scanning of a bag label and a container lid, including the clear CPMN label that would not read from a still photo.
+- [ ] Taking a photo, and how it looks at list size.
+- [ ] The Light button.
+- [ ] The keep-for ruler: speed, snapping, and whether the stops are the right ones.
+- [ ] Working offline after the first visit.
+
+## Then: fixes from a week of use
+
+- [ ] Decide the label for "Move" ("Move to…" or "Change location").
+- [ ] Decide whether a scan of a known container should pause to confirm the code.
+- [ ] Decide whether imported names keep the dash ("Detour - Bottle Neck").
+- [ ] Anything else that comes up.
+
+## Later: alerts
+
+- [ ] Show a count of past-date items on the app icon (partly in place).
+- [ ] Create a second, private repository for use-by dates and the phone's delivery address.
+- [ ] Add a daily scheduled GitHub Action that sends an alert when something is due.
+- [ ] Add a setting in the app to turn alerts on and connect it to that repository.
+
+## Ideas, not committed
+
+- Syncing between devices.
+- Packaging as an Android app if web alerts prove unreliable.
+- A dark theme.
