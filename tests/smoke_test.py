@@ -2,7 +2,9 @@
 import json, os, sys
 from playwright.sync_api import sync_playwright
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fixtures
+
 URL = os.environ.get("VPT_URL", "http://localhost:8766/")
 fails = []
 
@@ -46,7 +48,7 @@ with sync_playwright() as p:
     check("settings: opens from the gear", pg.inner_text("h1"), "Settings")
     with pg.expect_file_chooser() as fc:
         pg.click("text=Import a backup or Zwilling export")
-    fc.value.set_files(os.path.join(HERE, "sample-export.json"))
+    fc.value.set_files(fixtures.write_json())
     pg.wait_for_timeout(500)
 
     # Theme: Dark sets the attribute and the ink background; Match phone clears it.
@@ -160,6 +162,42 @@ with sync_playwright() as p:
     check("splash: gone after tapping the hint", pg.locator("#splash").count(), 0)
     check("reload: list kept", pg.locator(".row").count(), 2)
     check("no page errors", errors, [])
+
+    # Every button on the main screens has a name a screen reader can say.
+    unnamed = "() => [...document.querySelectorAll('button')].filter(b => !(b.innerText.trim() || b.getAttribute('aria-label'))).length"
+    check("names: list buttons", pg.evaluate(unnamed), 0)
+    pg.click('button[aria-label="Settings"]')
+    pg.wait_for_timeout(400)
+    check("names: settings buttons", pg.evaluate(unnamed), 0)
+    pg.go_back(); pg.wait_for_timeout(300)
+    pg.click("text=Add manually")
+    pg.wait_for_timeout(400)
+    check("names: form buttons", pg.evaluate(unnamed), 0)
+    ctx.close()
+
+    # A CSV export imports the same way, in dark mode, with reduced motion.
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark", reduced_motion="reduce")
+    pg = ctx.new_page()
+    errors2 = []
+    pg.on("pageerror", lambda e: errors2.append(str(e)))
+    pg.goto(URL)
+    pg.wait_for_timeout(400)
+    pg.click("#splash .hint")
+    pg.wait_for_timeout(200)
+    check("reduced motion: splash goes at once", pg.locator("#splash").count() <= 1, True)
+    pg.click('button[aria-label="Settings"]')
+    check("reduced motion: one screen at a time", pg.locator(".view").count(), 1)
+    with pg.expect_file_chooser() as fc:
+        pg.click("text=Import a backup or Zwilling export")
+    fc.value.set_files(fixtures.write_csv())
+    pg.wait_for_timeout(500)
+    pg.go_back(); pg.wait_for_timeout(300)
+    check("csv import: rows in the list", pg.locator(".row").count(), 2)
+    check("csv import: notes with a comma survive", pg.locator(".row:has-text('Sample - Dark Roast')").count(), 1)
+    check("dark: ink background", pg.evaluate("getComputedStyle(document.querySelector('.view')).backgroundColor"), "rgb(20, 20, 18)")
+    check("dark: light text", pg.evaluate("getComputedStyle(document.querySelector('.row .nm')).color"), "rgb(241, 240, 234)")
+    check("dark: past-date heading is the lifted red", pg.evaluate("getComputedStyle(document.querySelector('.sec.red')).color"), "rgb(240, 112, 90)")
+    check("no page errors in dark", errors2, [])
     browser.close()
 
 sys.exit(1 if fails else 0)
