@@ -8,7 +8,7 @@ Read `docs/DESIGN.md` before changing any screen, and `docs/ROADMAP.md` for what
 
 - One page, no build step, no framework: `index.html` holds the markup, styles, and script.
 - Hosted on GitHub Pages from the `main` branch root. All paths are relative because the site lives under `/vacuum.pack.tracker/`.
-- `sw.js` caches the app for offline use (serve from cache, refresh in the background). **Bump `CACHE` in `sw.js` with every release**, or phones keep the old files.
+- `sw.js` caches the app for offline use. The page itself is fetched from the network first, falling back to the saved copy when offline or slow; other files are served from the saved copy and refreshed in the background. **Bump `CACHE` in `sw.js` with every release**, or phones keep the old files.
 - `vendor/jsqr.js` is the QR reader used when the browser has no `BarcodeDetector`.
 - Bump `VERSION` at the top of the script in `index.html` and add a line to `CHANGELOG.md` with every release.
 
@@ -19,6 +19,7 @@ Everything stays on the phone. There is no server.
 - Entries: `localStorage` key `vpt.v2`, a JSON array.
 - Container type names: `localStorage` key `vpt.types`, a map from type key to a name such as "Bag".
 - Settings: `localStorage` keys `vpt.theme` (`light` or `dark`; absent means match the phone), `vpt.splash` (`0` turns the opening screen off), and `vpt.lastLoc` (the last location chosen).
+- For the length of a visit only (`sessionStorage`): `vpt.onSplash` marks that the opening screen is showing, and `vpt.draft` holds a half-filled form across a refresh. The current screen is kept in `history.state`.
 - Photos: IndexedDB database `vpt`, store `photos`, JPEG blobs at 960 by 720 (4:3), keyed by photo id.
 
 Entry fields: `id`, `name`, `amount`, `notes`, `location`, `packed`, `useBy` (dates as `YYYY-MM-DD`), `photo`, `code`, `size`, `tp`, `qr`, `status` (`active` or `used`), `usedOn`, `modified`, `source`.

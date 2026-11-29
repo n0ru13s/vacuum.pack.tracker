@@ -232,6 +232,8 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 #splash .nums b{font-family:var(--mono);font-size:30px;font-weight:500;line-height:1}
 #splash .nums .red{color:#B3361B}
 #splash .next{font-size:14px;color:#5E5E58;overflow-wrap:anywhere}
+#splash .ptr{position:absolute;left:50%;top:0;transform:translate(-50%,-60px);height:40px;padding:0 16px;border-radius:20px;background:var(--s-label);border:1px solid var(--s-edge);color:#141412;font-size:14px;font-weight:600;display:flex;align-items:center;white-space:nowrap;pointer-events:none}
+#splash .ptr.snap{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 #splash .hint{position:absolute;left:0;right:0;bottom:0;height:72px;padding-bottom:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--s-hint);font-size:14px;font-weight:600;width:100%}
 @media (prefers-reduced-motion:reduce){#splash.snap{transition:none}*{animation-duration:.001ms !important;transition-duration:.001ms !important}}
 </style>
@@ -247,7 +249,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.3.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.3.1", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Freezer","Fridge","Cupboard"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -719,12 +721,22 @@ function buildSplash(){
     h("div",{class:"seal",style:"top:11.4%","aria-hidden":"true"}),h("div",{class:"seal",style:"top:calc(11.4% + 10px)","aria-hidden":"true"}),
     h("div",{class:"valve","aria-hidden":"true"},h("i")),
     h("div",{class:"label"},h("div",{class:"lt"},name,h("div",{class:"qr"},q,h("span",{text:"V"+VERSION.replace(/\D/g,"")}))),sum),hint);
+  var ptr=h("div",{class:"ptr",role:"status",text:"Pull to refresh"});s.appendChild(ptr);
+  try{sessionStorage.setItem("vpt.onSplash","1");}catch(x){}
+  var PULL=110;
+  function pull(d){ptr.classList.remove("snap");ptr.style.transform="translate(-50%,"+(Math.min(d*.5,90)-60)+"px)";ptr.textContent=d>PULL?"Release to refresh":"Pull to refresh";}
+  function refresh(){gone=true;ptr.classList.add("snap");ptr.style.transform="translate(-50%,24px)";ptr.textContent="Refreshing…";
+    var go2=function(){location.reload();};
+    try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update();}).catch(function(){});}catch(x){}
+    setTimeout(go2,REDUCE?0:250);}
   var y0=null,dy=0,t0=0,gone=false,onHint=false;
-  function dismiss(){if(gone)return;gone=true;s.classList.add("snap");s.style.transform="translateY(-105%)";document.removeEventListener("keydown",key);setTimeout(function(){s.remove();},320);}
+  function dismiss(){if(gone)return;gone=true;try{sessionStorage.removeItem("vpt.onSplash");}catch(x){}s.classList.add("snap");s.style.transform="translateY(-105%)";document.removeEventListener("keydown",key);setTimeout(function(){s.remove();},320);}
   function key(e){if(e.key==="Enter"||e.key===" "||e.key==="Escape"||e.key==="ArrowUp"){e.preventDefault();dismiss();}}
   s.addEventListener("pointerdown",function(e){if(gone)return;y0=e.clientY;dy=0;t0=e.timeStamp;onHint=hint.contains(e.target);s.classList.remove("snap");try{s.setPointerCapture(e.pointerId);}catch(x){}});
-  s.addEventListener("pointermove",function(e){if(y0==null||gone)return;dy=e.clientY-y0;s.style.transform="translateY("+(dy<0?dy:dy*.15)+"px)";});
+  s.addEventListener("pointermove",function(e){if(y0==null||gone)return;dy=e.clientY-y0;if(dy<0){s.style.transform="translateY("+dy+"px)";pull(0);}else{s.style.transform="translateY(0)";pull(dy);}});
   function end(e){if(y0==null||gone)return;var v=dy/Math.max(1,e.timeStamp-t0);y0=null;
+    if(dy>PULL&&!onHint){refresh();return;}
+    ptr.classList.add("snap");ptr.style.transform="translate(-50%,-60px)";
     if(dy<-90||(dy<-24&&v<-.5)||(onHint&&Math.abs(dy)<8)){dismiss();return;}
     s.classList.add("snap");s.style.transform="translateY(0)";}
   s.addEventListener("pointerup",end);s.addEventListener("pointercancel",end);
@@ -737,7 +749,18 @@ function buildSplash(){
 if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS};
 
 /* ---------- start ---------- */
-load();paintChrome();if(splashOn())buildSplash();history.replaceState({v:"list",d:0},"");show({v:"list",d:0});badge();
+load();paintChrome();
+(function(){
+  var nav=(performance.getEntriesByType&&performance.getEntriesByType("navigation")[0])||{},fresh=!nav.type||nav.type==="navigate";
+  var st=history.state,known={list:1,used:1,item:1,form:1,scan:1,settings:1,types:1},onSplash=false,draft=null;
+  try{onSplash=sessionStorage.getItem("vpt.onSplash")==="1";draft=JSON.parse(sessionStorage.getItem("vpt.draft")||"null");sessionStorage.removeItem("vpt.draft");}catch(e){}
+  if(fresh||!st||!known[st.v])st=null;
+  if(st&&draft&&draft.form&&(st.v==="form"||st.v==="scan")){form=draft.form;scanMode=draft.scanMode||"nav";}
+  if(st){depth=st.d||0;show(st);}else{depth=0;history.replaceState({v:"list",d:0},"");show({v:"list",d:0});}
+  if(splashOn()&&(!st||onSplash))buildSplash();else{try{sessionStorage.removeItem("vpt.onSplash");}catch(e){}}
+})();
+window.addEventListener("pagehide",function(){try{if(form)sessionStorage.setItem("vpt.draft",JSON.stringify({form:form,scanMode:scanMode}));else sessionStorage.removeItem("vpt.draft");}catch(e){}});
+badge();
 if(window.matchMedia){try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintChrome);}catch(e){}}
 openDB().then(loadPhotos).then(function(){if(cur.v==="list"||cur.v==="used"||cur.v==="item")show(cur);});
 if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist().catch(function(){});}catch(e){}}
