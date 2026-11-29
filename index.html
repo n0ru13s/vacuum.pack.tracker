@@ -6,8 +6,8 @@
 <title>Vacuum Pack Tracker</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F6F6F3">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -167,11 +167,11 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <input type="file" id="photo-input" accept="image/*" capture="environment" hidden>
 <input type="file" id="import-input" accept=".json,.csv,application/json,text/csv" hidden>
 
-<script src="jsqr.js"></script>
+<script src="vendor/jsqr.js"></script>
 <script>
 (function(){
 "use strict";
-var KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", DAY=86400000, SOON=7;
+var VERSION="0.1.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", DAY=86400000, SOON=7;
 var LOCS=["Freezer","Fridge","Cupboard"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -423,7 +423,7 @@ function menuSheet(){var usedN=list().filter(function(e){return e.status!=="acti
     h("button",{type:"button",on:{click:function(){closeSheet();go({v:"used"});}}},"History of used-up items",h("span",{class:"mono",text:String(usedN)})),
     h("button",{type:"button",on:{click:function(){closeSheet();doImport();}}},"Import a backup or Zwilling export"),
     h("button",{type:"button",on:{click:function(){closeSheet();doBackup();}}},"Download a backup")),
-   h("p",{text:"Everything is saved on this phone only. Download a backup before changing phones or clearing Chrome's data."})]);}
+   h("p",{text:"Everything is saved on this phone only. Download a backup before changing phones or clearing Chrome's data."}),h("p",{class:"mono",text:"Version "+VERSION})]);}
 function moveSheet(e){var box=h("div",{class:"menu"});
   LOCS.filter(function(l){return l!==e.location;}).forEach(function(l){box.appendChild(h("button",{type:"button",text:"Move to the "+l.toLowerCase(),on:{click:function(){closeSheet();upd(e.id,{location:l});toast("Moved to the "+l.toLowerCase()+".");show(cur);}}}));});
   sheet([h("h2",{text:"Where is it going?"}),box]);}
