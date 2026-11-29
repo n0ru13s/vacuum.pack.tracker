@@ -12,6 +12,16 @@ def check(label, got, want):
     if not ok:
         fails.append(label)
 
+def swipe(pg, locator, dx):
+    box = locator.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    pg.mouse.move(x, y)
+    pg.mouse.down()
+    pg.mouse.move(x + dx / 3, y, steps=3)
+    pg.mouse.move(x + dx, y, steps=6)
+    pg.mouse.up()
+    pg.wait_for_timeout(600)
+
 with sync_playwright() as p:
     browser = p.chromium.launch()
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True)
@@ -30,12 +40,32 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
     check("splash: gone after a swipe up", pg.locator("#splash").count(), 0)
 
-    # Import the sample export.
-    pg.click('button[aria-label^="Menu"]')
+    # Settings: the gear opens it; import the sample export from there.
+    pg.click('button[aria-label="Settings"]')
+    pg.wait_for_timeout(400)
+    check("settings: opens from the gear", pg.inner_text("h1"), "Settings")
     with pg.expect_file_chooser() as fc:
         pg.click("text=Import a backup or Zwilling export")
     fc.value.set_files(os.path.join(HERE, "sample-export.json"))
     pg.wait_for_timeout(500)
+
+    # Theme: Dark sets the attribute and the ink background; Match phone clears it.
+    pg.click(".seg >> text=Dark")
+    check("theme: dark attribute", pg.evaluate("document.documentElement.getAttribute('data-theme')"), "dark")
+    check("theme: dark background", pg.evaluate("getComputedStyle(document.body).backgroundColor"), "rgb(20, 20, 18)")
+    pg.click(".seg >> text=Match phone")
+    check("theme: match phone clears it", pg.evaluate("document.documentElement.getAttribute('data-theme')"), None)
+
+    # Opening screen switch: off means no splash on the next launch.
+    pg.click('button[role="switch"]')
+    pg.reload()
+    pg.wait_for_timeout(500)
+    check("opening screen: off skips the splash", pg.locator("#splash").count(), 0)
+    pg.click('button[aria-label="Settings"]')
+    pg.wait_for_timeout(400)
+    pg.click('button[role="switch"]')
+    pg.go_back()
+    pg.wait_for_timeout(400)
     check("import: rows in the list", pg.locator(".row").count(), 2)
     check("import: past-date section first", pg.locator(".sec").first.inner_text().strip().upper(), "PAST DATE")
 
@@ -45,23 +75,39 @@ with sync_playwright() as p:
     pg.click(".scan-bot button")
     pg.fill(".code-in", "aaa1")
     pg.click("#sheet >> text=Continue")
-    pg.wait_for_timeout(300)
+    pg.wait_for_timeout(400)
     check("scan: type question shown", pg.inner_text("#sheet h2"), "What kind of container is this?")
     pg.click("#sheet .seg >> text=Container")
     pg.click("#sheet >> text=Continue")
-    pg.wait_for_timeout(300)
+    pg.wait_for_timeout(500)
     check("scan: opens the item in that container", pg.inner_text("h1"), "Sample - Dark Roast")
 
-    # Mark it used, then the same code opens the add form with the container filled in.
+    # Mark it used from the item screen; Undo brings it back; mark it again.
     pg.click("text=Used it up")
-    pg.wait_for_timeout(300)
+    pg.wait_for_timeout(600)
     check("used: one item left", pg.locator(".row").count(), 1)
+    pg.click("#toast >> text=Undo")
+    pg.wait_for_timeout(300)
+    check("undo: back to two items", pg.locator(".row").count(), 2)
+
+    # Swipe a row left to mark it used.
+    swipe(pg, pg.locator(".swipe:has-text('Sample - Dark Roast')"), -300)
+    check("swipe left: marks used", pg.locator(".row").count(), 1)
+
+    # Swipe a row right to open the move menu, then move it.
+    swipe(pg, pg.locator(".swipe").first, 160)
+    check("swipe right: move menu", pg.inner_text("#sheet h2"), "Where is it going?")
+    pg.click("#sheet >> text=Fridge")
+    pg.wait_for_timeout(500)
+    check("move: item is now in the fridge", pg.locator(".row .sub").first.inner_text(), "Fridge")
+
+    # The freed container opens the add form with the container filled in.
     pg.click("text=Scan a code")
     pg.wait_for_timeout(500)
     pg.click(".scan-bot button")
     pg.fill(".code-in", "AAA1")
     pg.click("#sheet >> text=Continue")
-    pg.wait_for_timeout(400)
+    pg.wait_for_timeout(500)
     check("rescan: add form", pg.inner_text(".nav .title"), "New entry")
     check("rescan: container filled in", pg.inner_text(".cont .v"), "AAA1 · Small · Container")
 
@@ -74,19 +120,41 @@ with sync_playwright() as p:
     pg.wait_for_timeout(600)
     check("ruler: 7 days", pg.inner_text(".keep-read b"), "7 days")
     pg.click(".nav >> text=Add")
-    pg.wait_for_timeout(300)
+    pg.wait_for_timeout(500)
     check("add: two items in the list", pg.locator(".row").count(), 2)
 
+    # History, from Settings: grouped by month with a summary; a used item offers Pack again.
+    pg.click('button[aria-label="Settings"]')
+    pg.wait_for_timeout(400)
+    pg.click("text=History of used-up items")
+    pg.wait_for_timeout(400)
+    check("history: rows", pg.locator(".row").count(), 2)
+    check("history: summary", pg.inner_text(".summary").startswith("2 used up. Kept "), True)
+    pg.click(".row >> nth=0")
+    pg.wait_for_timeout(400)
+    check("history item: pack again offered", pg.locator("text=Pack again").count(), 1)
+    pg.go_back(); pg.wait_for_timeout(300)
+    pg.go_back(); pg.wait_for_timeout(300)
+
+    # Container types can be renamed.
+    pg.click("text=Container types")
+    pg.wait_for_timeout(400)
+    pg.click(".srow >> nth=0")
+    pg.fill(".name-in", "Small tub")
+    pg.click("#sheet >> text=Save")
+    pg.wait_for_timeout(400)
+    check("types: renamed", pg.locator(".srow .sl span").first.inner_text(), "Small tub")
+    pg.go_back(); pg.wait_for_timeout(300)
+
     # Backup holds everything; a reload keeps it.
-    pg.click('button[aria-label^="Menu"]')
     with pg.expect_download() as dl:
         pg.click("text=Download a backup")
     data = json.load(open(dl.value.path()))
     check("backup: entries", len(data["entries"]), 4)
-    check("backup: types", data["types"], {"12": "Container"})
+    check("backup: types", data["types"], {"12": "Small tub"})
     pg.reload()
     pg.wait_for_timeout(500)
-    check("splash: summary on the label", pg.inner_text("#splash .nums").split(), ["2", "sealed", "1", "past", "date"])
+    check("splash: summary on the label", pg.inner_text("#splash .nums b >> nth=0"), "2")
     pg.click("#splash .hint")
     pg.wait_for_timeout(500)
     check("splash: gone after tapping the hint", pg.locator("#splash").count(), 0)

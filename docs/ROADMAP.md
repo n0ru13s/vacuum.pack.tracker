@@ -14,6 +14,8 @@ These could not be tested without a real device.
 - [ ] Taking a photo, and how it looks at list size.
 - [ ] The Light button.
 - [ ] The keep-for ruler: speed, snapping, and whether the stops are the right ones.
+- [ ] The splash swipe and the row swipes: distances and feel under a finger.
+- [ ] Dark mode on the phone, including the date pickers.
 - [ ] Working offline after the first visit.
 
 ## Then: fixes from a week of use
@@ -22,6 +24,10 @@ These could not be tested without a real device.
 - [ ] Decide whether a scan of a known container should pause to confirm the code.
 - [ ] Decide whether imported names keep the dash ("Detour - Bottle Neck").
 - [ ] Anything else that comes up.
+
+## Designed, waiting on a decision
+
+- [ ] Install prompt on first visit: full screen, or a card on the list. Until then, "Install the app" is in Settings.
 
 ## Later: alerts
 

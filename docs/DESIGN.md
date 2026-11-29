@@ -59,10 +59,59 @@ The splash is the bag itself: the embossed diamond texture, the double seal line
 
 - The label carries a summary: items sealed, items past date in red, and the next item due. With nothing past date the red figure is left out; with no items the label shows the name only.
 - It appears on every launch and is swiped up to dismiss. Tapping "Swipe up" or pressing Enter also dismisses it.
-- It has light and dark versions that follow the phone's setting. The label stays light in both because it is a paper label. The rest of the app is light only for now.
+- It has light and dark versions that follow the theme. The label stays light in both because it is a paper label. It can be turned off in Settings.
 - The label uses the full name, "Vacuum Pack Tracker". The list title and the home screen icon use "Vacuum Pack", because Android cuts icon labels at about 12 characters.
 
 Two earlier splash ideas were set aside: a plain icon-and-name screen (too generic), and a version built around one large number (really a home screen).
+
+## Dark mode
+
+The same ledger on an ink ground, matching the dark splash.
+
+| Token | Light | Dark |
+|---|---|---|
+| Background | `#F6F6F3` | `#141412` |
+| Sheet | `#F6F6F3` | `#1E1E1B` |
+| Ink | `#141412` | `#F1F0EA` |
+| Secondary text | `#5E5E58` | `#A3A39B` |
+| Row rule | `#DEDED8` | `#2B2B27` |
+| Outline | `#BDBDB5` | `#4A4A44` |
+| Past date | `#B3361B` | `#F0705A` |
+
+- Filled buttons flip to off-white with dark text. The past-date red is lifted in dark so it stays readable.
+- Sheets sit one step lighter than the ground in dark, so they separate from the page.
+- The scanner is always dark. Photos are left as they are.
+- Theme has three options, "Match phone" (the default), "Light", and "Dark", because a single switch cannot say "follow my phone".
+
+## Settings
+
+A screen of its own, opened with a gear at the top right of the list. A gear replaced the three dots because there is no longer a menu to open.
+
+Sections: Appearance (theme, and a switch for the opening screen), Containers (rename container types), Your data (history, import, backup), About (install, version, licence).
+
+History lives here rather than on the list, so the list holds live items only.
+
+## History
+
+- A one-line summary: how many items were used up and the average days kept.
+- Grouped by the month an item was used, newest first.
+- Each row shows when it was used and how that compared with its use-by date ("29 days early", "on the day"). The number on the right is days kept.
+- A used-up item has the same layout as a live one, with "Put back" for mistakes and "Pack again", which opens the add form filled in from that record.
+- For entries imported from Zwilling, the used date is the last time Zwilling changed the record, which is an estimate.
+
+## Row swipes
+
+- Swipe left reveals a dark "Used it up" panel. A short swipe leaves it open to tap; a long swipe completes it. Undo follows for five seconds.
+- Swipe right reveals a pale "Move" panel and always opens the move menu, since a place still has to be chosen.
+- Dark marks the action that removes the item from the list; pale marks the one that only relocates it.
+- The item screen keeps its "Used it up" and "Move" buttons, so nothing depends on knowing the swipes.
+
+## Motion
+
+- Screens slide a short distance and fade: in from the right going forward, from the left going back.
+- Sheets slide up and their backdrop fades in; closing reverses it.
+- Messages rise and fade in. Rows spring back or slide away when swiped.
+- All of it is switched off when the phone asks for reduced motion.
 
 ## Alerts (not built yet)
 
