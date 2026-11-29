@@ -46,11 +46,25 @@ Two link formats carry the same three values:
 ## Testing
 
 ```
-python3 -m http.server 8766        # from the repository root
-python3 tests/smoke_test.py        # needs Playwright for Python
+sh tests/run.sh        # needs Python 3 and Playwright for Python
 ```
 
-The smoke test imports `tests/sample-export.json` (made-up data) and walks through the main flows in a phone-sized browser. It cannot test the live camera, photo capture, the light, or installing; those need a real Android phone.
+This starts a local server and runs both test files in a phone-sized browser:
+
+- `tests/logic_test.py` checks the date, code, and import logic directly, through a hook that only exists when the address ends in `?test=1`.
+- `tests/smoke_test.py` walks through the main flows: splash, settings, theme, import (JSON and CSV), scanning by typed code, swipes, undo, move, add, history, renaming a type, backup, dark mode, and reduced motion.
+- `tests/fixtures.py` builds made-up sample data with dates relative to today, so the tests do not go stale.
+
+The same tests run automatically on every pull request and on `main` (`.github/workflows/test.yml`).
+
+Rules for every change:
+
+1. Run `sh tests/run.sh` before starting, so you know the starting point is green.
+2. Add or update a test in the same change as the feature or fix. A bug fix gets a test that would have caught the bug.
+3. Run the tests again before opening the pull request, and say in it how many checks passed.
+4. Do not merge or ask for a merge while the automatic check is red.
+
+The tests cannot cover the live camera, taking photos, the light, installing, or how gestures feel under a finger. Those need a real Android phone; say so in the pull request when a change touches them.
 
 ## Working with Peter
 

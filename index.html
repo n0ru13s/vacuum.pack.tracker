@@ -733,6 +733,9 @@ function buildSplash(){
   document.body.appendChild(s);
 }
 
+/* ---------- test hook: only with ?test=1 in the address ---------- */
+if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS};
+
 /* ---------- start ---------- */
 load();paintChrome();if(splashOn())buildSplash();history.replaceState({v:"list",d:0},"");show({v:"list",d:0});badge();
 if(window.matchMedia){try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintChrome);}catch(e){}}

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Tests: logic checks for dates, codes, and imports; more flow checks (CSV import, dark mode, reduced motion, button names); sample data that does not go stale; one command to run everything; an automatic check on every pull request. No change to how the app behaves.
+
 ## 0.3.0 (2026-11-29)
 
 - Dark mode for the whole app. A Theme control offers Match phone, Light, and Dark.
