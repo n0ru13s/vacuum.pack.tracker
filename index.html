@@ -158,6 +158,31 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 .codeline span{font-size:15px;color:var(--muted)}
 .code-in{height:60px;border:0;border-bottom:2px solid var(--ink);background:transparent;font-family:var(--mono);font-size:32px;letter-spacing:.12em;text-transform:uppercase;width:100%;outline:none;border-radius:0}
 #toast{position:fixed;left:50%;bottom:108px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:500;z-index:30;max-width:calc(100% - 32px);text-align:center}
+
+/* splash: the bag. Dark ground follows the phone's setting; the rest of the app is light for now. */
+#splash{position:fixed;inset:0;z-index:50;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;color:#141412;
+  --s-bg:#E4E3DD;--s-line:rgba(20,20,18,.07);--s-seal:#C9C8C0;--s-label:#FBFBF9;--s-edge:#CFCEC6;--s-hint:#5E5E58;
+  background-color:var(--s-bg);
+  background-image:repeating-linear-gradient(45deg,var(--s-line) 0,var(--s-line) 1px,transparent 1px,transparent 11px),repeating-linear-gradient(-45deg,var(--s-line) 0,var(--s-line) 1px,transparent 1px,transparent 11px);
+  box-shadow:0 12px 40px rgba(0,0,0,.35);will-change:transform}
+@media (prefers-color-scheme:dark){#splash{--s-bg:#141412;--s-line:rgba(255,255,255,.07);--s-seal:#2E2E2A;--s-label:#ECEBE5;--s-edge:#ECEBE5;--s-hint:#A9A9A1}}
+#splash.snap{transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+#splash .seal{position:absolute;left:0;right:0;height:3px;background:var(--s-seal)}
+#splash .valve{position:absolute;right:36px;top:20%;width:132px;height:132px;border-radius:66px;border:10px solid var(--s-seal);display:flex;align-items:center;justify-content:center}
+#splash .valve i{width:84px;height:84px;border-radius:42px;background:#B3361B}
+#splash .label{position:absolute;left:0;bottom:17%;width:min(338px,88%);padding:24px 22px 20px 24px;border-radius:0 22px 22px 0;background:var(--s-label);border:1px solid var(--s-edge);border-left:0;display:flex;flex-direction:column;gap:16px}
+#splash .lt{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+#splash h1{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:.95}
+#splash .qr{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+#splash .qr span{font-family:var(--mono);font-size:15px;font-weight:500;letter-spacing:.08em}
+#splash .sum{border-top:1px solid #141412;padding-top:14px;display:flex;flex-direction:column;gap:6px}
+#splash .nums{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px}
+#splash .nums span{display:flex;align-items:baseline;gap:6px;font-size:15px;font-weight:600}
+#splash .nums b{font-family:var(--mono);font-size:30px;font-weight:500;line-height:1}
+#splash .nums .red{color:#B3361B}
+#splash .next{font-size:14px;color:#5E5E58;overflow-wrap:anywhere}
+#splash .hint{position:absolute;left:0;right:0;bottom:0;height:72px;padding-bottom:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--s-hint);font-size:14px;font-weight:600;width:100%}
+@media (prefers-reduced-motion:reduce){#splash.snap{transition:none}}
 </style>
 </head>
 <body>
@@ -171,7 +196,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.1.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", DAY=86400000, SOON=7;
+var VERSION="0.2.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", DAY=86400000, SOON=7;
 var LOCS=["Freezer","Fridge","Cupboard"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -519,8 +544,39 @@ function doBackup(){var ids={};list().forEach(function(e){if(e.photo)ids[e.photo
     a.href=url;a.download="vacuum-pack-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},4000);
     toast("Backup downloaded: "+pl(entries.size,"entry").replace("entrys","entries")+".");});}
 
+
+/* ---------- splash ---------- */
+function buildSplash(){
+  var act=active(),past=act.filter(function(e){return left(e)<0;}),ok=act.filter(function(e){return left(e)>=0;}).sort(byDate),nx=ok[0];
+  var cells=[[0,0,3,3],[4,0,1,1],[6,0,3,3],[0,6,3,3],[4,2,1,2],[3,4,2,1],[6,4,1,1],[8,4,1,2],[4,6,2,1],[6,7,1,2],[8,8,1,1],[4,8,1,1]],q=document.createElement("span");
+  q.innerHTML='<svg aria-hidden="true" width="64" height="64" viewBox="0 0 9 9" fill="#141412">'+cells.map(function(c){return '<rect x="'+c[0]+'" y="'+c[1]+'" width="'+c[2]+'" height="'+c[3]+'"/>';}).join("")+'<rect x="1" y="1" width="1" height="1" fill="var(--s-label)"/><rect x="7" y="1" width="1" height="1" fill="var(--s-label)"/><rect x="1" y="7" width="1" height="1" fill="var(--s-label)"/></svg>';
+  var name=h("h1",{style:"margin:0"});["Vacuum","Pack","Tracker"].forEach(function(w,i){if(i)name.appendChild(h("br"));name.appendChild(document.createTextNode(w));});
+  var sum=null;
+  if(act.length){var nums=h("div",{class:"nums"},h("span",null,h("b",{text:String(act.length)}),"sealed"));
+    if(past.length)nums.appendChild(h("span",{class:"red"},h("b",{text:String(past.length)}),"past date"));
+    var n=nx?left(nx):0;
+    sum=h("div",{class:"sum"},nums,nx?h("span",{class:"next",text:"Next up: "+(nx.name||"Untitled")+(n===0?", today":", in "+pl(n,"day"))}):null);}
+  var hint=h("button",{class:"hint",type:"button","aria-label":"Open the app"},svg('<path d="M6 14l6-6 6 6"/>',{s:20}),"Swipe up");
+  var s=h("div",{id:"splash",role:"dialog","aria-label":"Vacuum Pack Tracker"},
+    h("div",{class:"seal",style:"top:11.4%","aria-hidden":"true"}),h("div",{class:"seal",style:"top:calc(11.4% + 10px)","aria-hidden":"true"}),
+    h("div",{class:"valve","aria-hidden":"true"},h("i")),
+    h("div",{class:"label"},h("div",{class:"lt"},name,h("div",{class:"qr"},q,h("span",{text:"V"+VERSION.replace(/\D/g,"")}))),sum),hint);
+  var y0=null,dy=0,t0=0,gone=false,onHint=false;
+  function dismiss(){if(gone)return;gone=true;s.classList.add("snap");s.style.transform="translateY(-105%)";document.removeEventListener("keydown",key);setTimeout(function(){s.remove();},320);}
+  function key(e){if(e.key==="Enter"||e.key===" "||e.key==="Escape"||e.key==="ArrowUp"){e.preventDefault();dismiss();}}
+  s.addEventListener("pointerdown",function(e){if(gone)return;y0=e.clientY;dy=0;t0=e.timeStamp;onHint=hint.contains(e.target);s.classList.remove("snap");try{s.setPointerCapture(e.pointerId);}catch(x){}});
+  s.addEventListener("pointermove",function(e){if(y0==null||gone)return;dy=e.clientY-y0;s.style.transform="translateY("+(dy<0?dy:dy*.15)+"px)";});
+  function end(e){if(y0==null||gone)return;var v=dy/Math.max(1,e.timeStamp-t0);y0=null;
+    if(dy<-90||(dy<-24&&v<-.5)||(onHint&&Math.abs(dy)<8)){dismiss();return;}
+    s.classList.add("snap");s.style.transform="translateY(0)";}
+  s.addEventListener("pointerup",end);s.addEventListener("pointercancel",end);
+  hint.addEventListener("click",function(){dismiss();});
+  document.addEventListener("keydown",key);
+  document.body.appendChild(s);
+}
+
 /* ---------- start ---------- */
-load();history.replaceState({v:"list"},"");show({v:"list"});badge();
+load();buildSplash();history.replaceState({v:"list"},"");show({v:"list"});badge();
 openDB().then(loadPhotos).then(function(){if(cur.v==="list"||cur.v==="used"||cur.v==="item")show(cur);});
 if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist().catch(function(){});}catch(e){}}
 if("serviceWorker" in navigator&&location.protocol==="https:"||location.hostname==="localhost"){try{navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}}

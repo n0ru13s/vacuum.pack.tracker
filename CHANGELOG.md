@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 (2026-11-28)
+
+- Splash screen on launch, drawn as a vacuum bag with a label. The label shows how many items are sealed, how many are past date, and the next one due. Swipe up to open the app. Follows the phone's light or dark setting.
+
 ## 0.1.0 (2026-11-28)
 
 First version.

@@ -21,6 +21,15 @@ with sync_playwright() as p:
     pg.goto(URL)
     pg.wait_for_timeout(500)
 
+    # The splash shows first; swiping up removes it.
+    check("splash: shown on launch", pg.locator("#splash").count(), 1)
+    pg.mouse.move(195, 600)
+    pg.mouse.down()
+    pg.mouse.move(195, 300, steps=6)
+    pg.mouse.up()
+    pg.wait_for_timeout(500)
+    check("splash: gone after a swipe up", pg.locator("#splash").count(), 0)
+
     # Import the sample export.
     pg.click('button[aria-label^="Menu"]')
     with pg.expect_file_chooser() as fc:
@@ -77,6 +86,10 @@ with sync_playwright() as p:
     check("backup: types", data["types"], {"12": "Container"})
     pg.reload()
     pg.wait_for_timeout(500)
+    check("splash: summary on the label", pg.inner_text("#splash .nums").split(), ["2", "sealed", "1", "past", "date"])
+    pg.click("#splash .hint")
+    pg.wait_for_timeout(500)
+    check("splash: gone after tapping the hint", pg.locator("#splash").count(), 0)
     check("reload: list kept", pg.locator(".row").count(), 2)
     check("no page errors", errors, [])
     browser.close()
