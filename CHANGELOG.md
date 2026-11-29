@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-11-29)
 
+- Fixed: pulling down on the opening screen now refreshes the app. Pull past the marker and release.
+- Fixed: a refresh stays on the screen you were on, without the opening screen appearing over it, and Back still works. A refresh while adding or editing keeps what you typed.
+- A refresh now fetches the newest version straight away when online, so updates no longer need the app opened twice. Offline, or on a slow connection, the saved copy is used.
 - Tests: logic checks for dates, codes, and imports; more flow checks (CSV import, dark mode, reduced motion, button names); sample data that does not go stale; one command to run everything; an automatic check on every pull request. No change to how the app behaves.
 
 ## 0.3.0 (2026-11-29)

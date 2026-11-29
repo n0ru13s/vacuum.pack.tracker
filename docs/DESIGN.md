@@ -59,6 +59,8 @@ The splash is the bag itself: the embossed diamond texture, the double seal line
 
 - The label carries a summary: items sealed, items past date in red, and the next item due. With nothing past date the red figure is left out; with no items the label shows the name only.
 - It appears on every launch and is swiped up to dismiss. Tapping "Swipe up" or pressing Enter also dismisses it.
+- Pulling down on it refreshes the app: a small marker follows the pull and reads "Release to refresh" past the threshold. After the refresh the splash is still there.
+- A refresh on any other screen stays on that screen and does not bring the splash back.
 - It has light and dark versions that follow the theme. The label stays light in both because it is a paper label. It can be turned off in Settings.
 - The label uses the full name, "Vacuum Pack Tracker". The list title and the home screen icon use "Vacuum Pack", because Android cuts icon labels at about 12 characters.
 

@@ -42,6 +42,32 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
     check("splash: gone after a swipe up", pg.locator("#splash").count(), 0)
 
+    # Pulling down on the splash refreshes the page and the splash is still there afterwards.
+    pg.reload()
+    pg.wait_for_timeout(500)
+    check("fresh reload on the list: no splash", pg.locator("#splash").count(), 0)
+    pg.goto(URL)
+    pg.wait_for_timeout(500)
+    pg.evaluate("window.__mark = 1")
+    pg.mouse.move(195, 200)
+    pg.mouse.down()
+    pg.mouse.move(195, 300, steps=4)
+    check("pull: hint appears", pg.inner_text("#splash .ptr"), "Pull to refresh")
+    pg.mouse.move(195, 460, steps=6)
+    check("pull: ready past the threshold", pg.inner_text("#splash .ptr"), "Release to refresh")
+    pg.mouse.up()
+    pg.wait_for_timeout(1200)
+    check("pull: the page reloaded", pg.evaluate("typeof window.__mark"), "undefined")
+    check("pull: still on the splash", pg.locator("#splash").count(), 1)
+    pg.mouse.move(195, 200)
+    pg.mouse.down()
+    pg.mouse.move(195, 260, steps=4)
+    pg.mouse.up()
+    pg.wait_for_timeout(400)
+    check("pull: a short pull does nothing", pg.locator("#splash").count(), 1)
+    pg.click("#splash .hint")
+    pg.wait_for_timeout(500)
+
     # Settings: the gear opens it; import the sample export from there.
     pg.click('button[aria-label="Settings"]')
     pg.wait_for_timeout(400)
@@ -50,6 +76,23 @@ with sync_playwright() as p:
         pg.click("text=Import a backup or Zwilling export")
     fc.value.set_files(fixtures.write_json())
     pg.wait_for_timeout(500)
+
+    # A refresh stays on the same screen, without the splash, and Back still works.
+    pg.reload()
+    pg.wait_for_timeout(500)
+    check("refresh: stays on Settings", pg.inner_text("h1"), "Settings")
+    check("refresh: no splash over it", pg.locator("#splash").count(), 0)
+    pg.click("text=History of used-up items")
+    pg.wait_for_timeout(400)
+    pg.click(".row >> nth=0")
+    pg.wait_for_timeout(400)
+    pg.reload()
+    pg.wait_for_timeout(500)
+    check("refresh: stays on an item", pg.inner_text("h1"), "Sample - Old Beans")
+    pg.go_back(); pg.wait_for_timeout(400)
+    check("refresh: Back goes to History", pg.inner_text("h1"), "History")
+    pg.go_back(); pg.wait_for_timeout(400)
+    check("refresh: Back again goes to Settings", pg.inner_text("h1"), "Settings")
 
     # Theme: Dark sets the attribute and the ink background; Match phone clears it.
     pg.click(".seg >> text=Dark")
@@ -60,7 +103,7 @@ with sync_playwright() as p:
 
     # Opening screen switch: off means no splash on the next launch.
     pg.click('button[role="switch"]')
-    pg.reload()
+    pg.goto(URL)
     pg.wait_for_timeout(500)
     check("opening screen: off skips the splash", pg.locator("#splash").count(), 0)
     pg.click('button[aria-label="Settings"]')
@@ -125,6 +168,18 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
     check("add: two items in the list", pg.locator(".row").count(), 2)
 
+    # A refresh in the middle of adding keeps what was typed.
+    pg.click("text=Add manually")
+    pg.wait_for_timeout(400)
+    pg.fill("#f-name", "Half-typed soup")
+    pg.reload()
+    pg.wait_for_timeout(500)
+    check("refresh: stays on the add form", pg.inner_text(".nav .title"), "New entry")
+    check("refresh: keeps what was typed", pg.input_value("#f-name"), "Half-typed soup")
+    pg.click(".nav >> text=Cancel")
+    pg.wait_for_timeout(400)
+    check("refresh: Cancel returns to the list", pg.locator(".row").count(), 2)
+
     # History, from Settings: grouped by month with a summary; a used item offers Pack again.
     pg.click('button[aria-label="Settings"]')
     pg.wait_for_timeout(400)
@@ -154,7 +209,7 @@ with sync_playwright() as p:
     data = json.load(open(dl.value.path()))
     check("backup: entries", len(data["entries"]), 4)
     check("backup: types", data["types"], {"12": "Small tub"})
-    pg.reload()
+    pg.goto(URL)
     pg.wait_for_timeout(500)
     check("splash: summary on the label", pg.inner_text("#splash .nums b >> nth=0"), "2")
     pg.click("#splash .hint")
