@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 (2026-11-29)
+
+- Dark mode for the whole app. A Theme control offers Match phone, Light, and Dark.
+- A Settings screen, opened with a gear at the top right of the list. It holds the theme, a switch for the opening screen, container types (which can be renamed), history, import, backup, install, version, and licence. The three-dot menu is gone.
+- History is grouped by month and shows how long each item was kept and whether it was used early or late. A used-up item offers "Put back" and "Pack again".
+- Swipe a row left to mark it used, with Undo. Swipe right to open the move menu.
+- Transitions: screens slide when moving forward and back, sheets slide up and down, and messages fade in. They are switched off when the phone asks for reduced motion.
+- Fixed: the "Past date" heading was grey and is now red.
+
 ## 0.2.0 (2026-11-28)
 
 - Splash screen on launch, drawn as a vacuum bag with a label. The label shows how many items are sealed, how many are past date, and the next one due. Swipe up to open the app. Follows the phone's light or dark setting.
