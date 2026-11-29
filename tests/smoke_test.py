@@ -255,4 +255,17 @@ with sync_playwright() as p:
     check("no page errors in dark", errors2, [])
     browser.close()
 
+# Install test pages (diag/): each loads, and each one's install settings and icons can be fetched.
+import urllib.request
+from urllib.parse import urljoin
+for n in range(1, 8):
+    base = urljoin(URL, "diag/t%d/" % n)
+    try:
+        page = urllib.request.urlopen(base).read().decode()
+        man = json.loads(urllib.request.urlopen(urljoin(base, "manifest.webmanifest")).read())
+        ok = 'rel="manifest"' in page and all(urllib.request.urlopen(urljoin(base, i["src"])).status == 200 for i in man["icons"])
+    except Exception as e:
+        ok = str(e)
+    check("install test %d: page, settings, and icons load" % n, ok, True)
+
 sys.exit(1 if fails else 0)
