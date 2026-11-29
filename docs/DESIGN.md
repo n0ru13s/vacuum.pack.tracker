@@ -53,6 +53,17 @@ An item with no photo keeps the photo area as an empty frame that takes a photo 
 
 4:3 landscape, the standard phone camera shape, used at every size so the preview on the form matches the item screen and the list.
 
+## Splash
+
+The splash is the bag itself: the embossed diamond texture, the double seal line, and the red valve, with the name on a pale label laid out like the real Zwilling labels (a code square with a four-character code beneath, which is the version number).
+
+- The label carries a summary: items sealed, items past date in red, and the next item due. With nothing past date the red figure is left out; with no items the label shows the name only.
+- It appears on every launch and is swiped up to dismiss. Tapping "Swipe up" or pressing Enter also dismisses it.
+- It has light and dark versions that follow the phone's setting. The label stays light in both because it is a paper label. The rest of the app is light only for now.
+- The label uses the full name, "Vacuum Pack Tracker". The list title and the home screen icon use "Vacuum Pack", because Android cuts icon labels at about 12 characters.
+
+Two earlier splash ideas were set aside: a plain icon-and-name screen (too generic), and a version built around one large number (really a home screen).
+
 ## Alerts (not built yet)
 
 Planned approach: a count on the app icon, plus a daily scheduled GitHub Action in a second, private repository that sends an alert when something is due. Only use-by dates and the phone's delivery address would leave the phone. See `ROADMAP.md`.
