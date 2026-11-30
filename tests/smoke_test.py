@@ -258,12 +258,13 @@ with sync_playwright() as p:
 # Install test pages (diag/): each loads, and each one's install settings and icons can be fetched.
 import urllib.request
 from urllib.parse import urljoin
-for n in range(1, 8):
+for n in range(1, 12):
     base = urljoin(URL, "diag/t%d/" % n)
     try:
         page = urllib.request.urlopen(base).read().decode()
-        man = json.loads(urllib.request.urlopen(urljoin(base, "manifest.webmanifest")).read())
-        ok = 'rel="manifest"' in page and all(urllib.request.urlopen(urljoin(base, i["src"])).status == 200 for i in man["icons"])
+        murl = urljoin(base, page.split('rel="manifest" href="')[1].split('"')[0])
+        man = json.loads(urllib.request.urlopen(murl).read())
+        ok = all(urllib.request.urlopen(urljoin(murl, i["src"])).status == 200 for i in man["icons"]) and urllib.request.urlopen(urljoin(murl, man["start_url"])).status == 200
     except Exception as e:
         ok = str(e)
     check("install test %d: page, settings, and icons load" % n, ok, True)
