@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 (2026-12-01)
+
+- The list now runs Cupboard, Fridge, Freezer. The Add, Edit, and Move choices follow the same order.
+- Each row shows the container's code as a tag in its own column, so codes line up down the list and can be matched to what is in your hand. Rows without a code leave the column empty.
+- Lengths of time read in the largest unit that fits: days up to 13, weeks up to 8, months up to 23, then years. They are rounded down, so the time left is never overstated. This applies to the list, the item screen, History, and the opening screen.
+- The "Used it up" swipe panel is now red.
+- In the Past date section the count no longer repeats the word "past"; the red figure and the heading already say it. Screen readers still hear "past date".
+- Section headings are bolder.
+- Temporary: install test pages under `diag/`, for the Android install problem. They are not part of the app.
+
 ## 0.3.1 (2026-11-29)
 
 - Fixed: pulling down on the opening screen now refreshes the app. Pull past the marker and release.
