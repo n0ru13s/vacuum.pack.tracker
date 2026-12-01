@@ -224,7 +224,15 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 #splash.snap{transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 #splash .seal{position:absolute;left:0;right:0;height:3px;background:var(--s-seal)}
 #splash .valve{position:absolute;right:36px;top:20%;width:132px;height:132px;border-radius:66px;border:10px solid var(--s-seal);display:flex;align-items:center;justify-content:center}
-#splash .valve i{width:84px;height:84px;border-radius:42px;background:#B3361B}
+#splash .valve i{width:84px;height:84px;border-radius:42px;background:#B3361B;display:block}
+#splash button.valve{padding:0;background:none;cursor:pointer}
+#splash .egg-scrim{position:absolute;inset:0;background:rgba(20,20,18,.34);opacity:0;pointer-events:none}
+#splash .egg-ring{position:absolute;box-sizing:border-box;border:2px solid #B3361B;border-radius:50%;opacity:0;pointer-events:none}
+#splash .egg-card{position:absolute;overflow:hidden;background:var(--s-label);display:none}
+#splash .egg-card canvas{position:absolute;display:block}
+#splash .egg-txt{position:absolute;left:0;right:0;text-align:center;opacity:0}
+#splash .egg-txt b{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em}
+#splash .egg-txt span{display:block;margin-top:6px;font-family:var(--mono);font-size:11.5px;color:#5E5E58}
 #splash .label{position:absolute;left:0;bottom:17%;width:min(338px,88%);padding:24px 22px 20px 24px;border-radius:0 22px 22px 0;background:var(--s-label);border:1px solid var(--s-edge);border-left:0;display:flex;flex-direction:column;gap:16px}
 #splash .lt{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 #splash h1{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:.95}
@@ -253,7 +261,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.4.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.5.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -714,9 +722,13 @@ function doBackup(){var ids={};list().forEach(function(e){if(e.photo)ids[e.photo
 
 
 /* ---------- splash ---------- */
+// The splash: the drawn code on the label (three corner boxes, a nose, and a slight corner smile), and the working code it opens into.
+var EGG_ADDR="n0ru13s.github.io/vacuum.pack.tracker",EGG_BITS="8tj2bj.4ilj5t.6hdljx.6gsfod.6gfhi5.4inbcx.8tz2pr.15p1c.8balz8.33e25l.3vj7uf.1z9vcy.84usff.3sk2fd.2pp2dn.6el17u.2aphwr.2xlsnh.66kllf.2tu54a.6h5wc0.146jb.8tu2xn.4iz9jv.6h710y.6gfq1j.6hd0yh.4jeq9e.8ttr1f";
+var EGG_CELLS=[[0,0,3,3],[4,0,1,1],[6,0,3,3],[0,6,3,3],[4,2,1,2],[3,4,2,1],[6,4,1,1],[8,4,1,1],[4,6,1,1],[4,8,3,1],[7,7,1,1],[8,6,1,1]];
+function eggMatrix(){return EGG_BITS.split(".").map(function(r){var b=parseInt(r,36).toString(2);while(b.length<29)b="0"+b;return b.split("").map(Number);});}
 function buildSplash(){
   var act=active(),past=act.filter(function(e){return left(e)<0;}),ok=act.filter(function(e){return left(e)>=0;}).sort(byDate),nx=ok[0];
-  var cells=[[0,0,3,3],[4,0,1,1],[6,0,3,3],[0,6,3,3],[4,2,1,2],[3,4,2,1],[6,4,1,1],[8,4,1,2],[4,6,2,1],[6,7,1,2],[8,8,1,1],[4,8,1,1]],q=document.createElement("span");
+  var cells=EGG_CELLS,q=document.createElement("span");
   q.innerHTML='<svg aria-hidden="true" width="64" height="64" viewBox="0 0 9 9" fill="#141412">'+cells.map(function(c){return '<rect x="'+c[0]+'" y="'+c[1]+'" width="'+c[2]+'" height="'+c[3]+'"/>';}).join("")+'<rect x="1" y="1" width="1" height="1" fill="var(--s-label)"/><rect x="7" y="1" width="1" height="1" fill="var(--s-label)"/><rect x="1" y="7" width="1" height="1" fill="var(--s-label)"/></svg>';
   var name=h("h1",{style:"margin:0"});["Vacuum","Pack","Tracker"].forEach(function(w,i){if(i)name.appendChild(h("br"));name.appendChild(document.createTextNode(w));});
   var sum=null;
@@ -724,10 +736,11 @@ function buildSplash(){
     if(past.length)nums.appendChild(h("span",{class:"red"},h("b",{text:String(past.length)}),"past date"));
     var n=nx?left(nx):0;
     sum=h("div",{class:"sum"},nums,nx?h("span",{class:"next",text:"Next up: "+(nx.name||"Untitled")+(n===0?", today":", in "+dur(n))}):null);}
+  var valve=h("button",{class:"valve",type:"button","aria-label":"Show a code for sharing the app","aria-expanded":"false"},h("i"));
   var hint=h("button",{class:"hint",type:"button","aria-label":"Open the app"},svg('<path d="M6 14l6-6 6 6"/>',{s:20}),"Swipe up");
   var s=h("div",{id:"splash",role:"dialog","aria-label":"Vacuum Pack Tracker"},
     h("div",{class:"seal",style:"top:11.4%","aria-hidden":"true"}),h("div",{class:"seal",style:"top:calc(11.4% + 10px)","aria-hidden":"true"}),
-    h("div",{class:"valve","aria-hidden":"true"},h("i")),
+    valve,
     h("div",{class:"label"},h("div",{class:"lt"},name,h("div",{class:"qr"},q,h("span",{text:"V"+VERSION.replace(/\D/g,"")}))),sum),hint);
   var ptr=h("div",{class:"ptr",role:"status",text:"Pull to refresh"});s.appendChild(ptr);
   try{sessionStorage.setItem("vpt.onSplash","1");}catch(x){}
@@ -737,15 +750,49 @@ function buildSplash(){
     var go2=function(){location.reload();};
     try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update();}).catch(function(){});}catch(x){}
     setTimeout(go2,REDUCE?0:250);}
-  var y0=null,dy=0,t0=0,gone=false,onHint=false;
+  var y0=null,dy=0,t0=0,gone=false,onHint=false,onEgg=false;
+  // The red circle opens a working code for sharing the app. The drawn code lifts off the label and its squares resolve into the real pattern.
+  var egg=null,eggOpen=false,eggAt=0,eggRaf=0,EGG_MS=760;
+  function eggBuild(){var M=eggMatrix(),N=M.length,D=[],x,y,seed=7,delay=[];
+    for(y=0;y<9;y++){D.push([0,0,0,0,0,0,0,0,0]);}
+    EGG_CELLS.forEach(function(c){for(var j=c[1];j<c[1]+c[3];j++)for(var i=c[0];i<c[0]+c[2];i++)D[j][i]=1;});D[1][1]=0;D[1][7]=0;D[7][1]=0;
+    function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+    for(y=0;y<N;y++){delay.push([]);for(x=0;x<N;x++){var dx=x-N/2,dy2=y-N/2;delay[y].push(170+Math.sqrt(dx*dx+dy2*dy2)/(N*.72)*210+rnd()*150);}}
+    var S=s.getBoundingClientRect(),qb=q.firstChild.getBoundingClientRect(),vb=valve.getBoundingClientRect();
+    var CW=Math.min(302,S.width-48),PAD=28,Q1=CW-PAD*2,CH=PAD+Q1+18+50+22,top=vb.bottom-S.top+18;if(top+CH>S.height-16)top=Math.max(16,S.height-16-CH);
+    var scrim=h("div",{class:"egg-scrim"}),ring=h("div",{class:"egg-ring"}),cv=h("canvas",{role:"img","aria-label":"A code that opens "+EGG_ADDR}),
+      txt=h("div",{class:"egg-txt"},h("b",{text:"Scan to get the app"}),h("span",{text:EGG_ADDR})),card=h("div",{class:"egg-card"},cv,txt);
+    cv.width=cv.height=Q1*3;txt.style.top=(PAD+Q1+18)+"px";s.appendChild(scrim);s.appendChild(ring);s.appendChild(card);
+    egg={M:M,N:N,D:D,delay:delay,scrim:scrim,ring:ring,card:card,cv:cv,txt:txt,ctx:cv.getContext("2d"),Q1:Q1,PAD:PAD,
+      r0:{x:qb.left-S.left,y:qb.top-S.top,w:qb.width,h:qb.height},r1:{x:(S.width-CW)/2,y:top,w:CW,h:CH},v:{x:vb.left-S.left+vb.width/2,y:vb.top-S.top+vb.height/2,w:vb.width}};}
+  function eggFrame(ms){var g=egg,on=ms>0,N=g.N,c=g.cv.width/N,x,y;
+    function ease(t){t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3);}function mix(a,b,t){return a+(b-a)*t;}
+    q.firstChild.style.visibility=on?"hidden":"";g.card.style.display=on?"block":"none";
+    var press=ms<70?ms/70:ms<200?1-(ms-70)/130:0;valve.firstChild.style.transform="scale("+(1-.2*press)+")";
+    var rp=Math.max(0,Math.min(1,(ms-40)/460)),rs=g.v.w*(1+ease(rp)*1.5);
+    g.ring.style.width=g.ring.style.height=rs+"px";g.ring.style.left=(g.v.x-rs/2)+"px";g.ring.style.top=(g.v.y-rs/2)+"px";g.ring.style.opacity=on&&rp<1?String(.7*(1-rp)):"0";
+    var t=ease((ms-90)/470),st=g.card.style,qs=mix(g.r0.w,g.Q1,t),pad=mix(0,g.PAD,t);
+    st.left=mix(g.r0.x,g.r1.x,t)+"px";st.top=mix(g.r0.y,g.r1.y,t)+"px";st.width=mix(g.r0.w,g.r1.w,t)+"px";st.height=mix(g.r0.h,g.r1.h,t)+"px";st.borderRadius=mix(0,22,t)+"px";st.boxShadow="0 18px 50px rgba(20,20,18,"+(.28*t)+")";
+    g.cv.style.width=g.cv.style.height=qs+"px";g.cv.style.left=g.cv.style.top=pad+"px";g.txt.style.opacity=String(ease((ms-520)/220));g.scrim.style.opacity=String(t);
+    g.ctx.clearRect(0,0,g.cv.width,g.cv.width);g.ctx.fillStyle="#141412";
+    for(y=0;y<N;y++)for(x=0;x<N;x++)if(ms>=g.delay[y][x]?g.M[y][x]:g.D[Math.floor(y*9/N)][Math.floor(x*9/N)])g.ctx.fillRect(Math.floor(x*c),Math.floor(y*c),Math.ceil(c)+.5,Math.ceil(c)+.5);}
+  function eggToggle(open){if(gone)return;if(!egg)eggBuild();eggOpen=open==null?!eggOpen:open;valve.setAttribute("aria-expanded",String(eggOpen));
+    cancelAnimationFrame(eggRaf);var to=eggOpen?EGG_MS:0,from=eggAt;
+    if(REDUCE){eggAt=to;eggFrame(to);return;}
+    var start=performance.now(),dur=Math.max(1,Math.abs(to-from)*(eggOpen?1:.7));
+    (function step(now){var k=Math.min(1,(now-start)/dur);eggAt=from+(to-from)*k;eggFrame(eggAt);if(k<1)eggRaf=requestAnimationFrame(step);})(start);}
   function dismiss(){if(gone)return;gone=true;try{sessionStorage.removeItem("vpt.onSplash");}catch(x){}s.classList.add("snap");s.style.transform="translateY(-105%)";document.removeEventListener("keydown",key);setTimeout(function(){s.remove();},320);}
-  function key(e){if(e.key==="Enter"||e.key===" "||e.key==="Escape"||e.key==="ArrowUp"){e.preventDefault();dismiss();}}
-  s.addEventListener("pointerdown",function(e){if(gone)return;y0=e.clientY;dy=0;t0=e.timeStamp;onHint=hint.contains(e.target);s.classList.remove("snap");try{s.setPointerCapture(e.pointerId);}catch(x){}});
+  function key(e){
+    if((e.key==="Enter"||e.key===" ")&&document.activeElement===valve){e.preventDefault();eggToggle();return;}
+    if(e.key==="Escape"&&eggOpen){e.preventDefault();eggToggle(false);return;}
+    if(e.key==="Enter"||e.key===" "||e.key==="Escape"||e.key==="ArrowUp"){e.preventDefault();dismiss();}}
+  s.addEventListener("pointerdown",function(e){if(gone)return;y0=e.clientY;dy=0;t0=e.timeStamp;onHint=hint.contains(e.target);onEgg=valve.contains(e.target)||!!(egg&&egg.card.contains(e.target));s.classList.remove("snap");try{s.setPointerCapture(e.pointerId);}catch(x){}});
   s.addEventListener("pointermove",function(e){if(y0==null||gone)return;dy=e.clientY-y0;if(dy<0){s.style.transform="translateY("+dy+"px)";pull(0);}else{s.style.transform="translateY(0)";pull(dy);}});
   function end(e){if(y0==null||gone)return;var v=dy/Math.max(1,e.timeStamp-t0);y0=null;
     if(dy>PULL&&!onHint){refresh();return;}
     ptr.classList.add("snap");ptr.style.transform="translate(-50%,-60px)";
     if(dy<-90||(dy<-24&&v<-.5)||(onHint&&Math.abs(dy)<8)){dismiss();return;}
+    if(Math.abs(dy)<8&&(onEgg||eggOpen))eggToggle(onEgg?null:false);
     s.classList.add("snap");s.style.transform="translateY(0)";}
   s.addEventListener("pointerup",end);s.addEventListener("pointercancel",end);
   hint.addEventListener("click",function(){dismiss();});
@@ -754,7 +801,7 @@ function buildSplash(){
 }
 
 /* ---------- test hook: only with ?test=1 in the address ---------- */
-if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS};
+if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS,eggMatrix:eggMatrix,EGG_ADDR:EGG_ADDR};
 
 /* ---------- start ---------- */
 load();paintChrome();

@@ -65,6 +65,15 @@ with sync_playwright() as p:
     check("time: 729 days is 23 months", ev("v.dur(729)"), "23 months")
     check("time: 730 days is 2 years", ev("v.dur(730)"), "2 years")
     check("time: past dates use the same units", ev("v.dur(-110)"), "3 months")
+    # The share code on the opening screen must read as the app's address.
+    pg.add_script_tag(path="vendor/jsqr.js")
+    read = pg.evaluate("""() => { const m = window.__vpt.eggMatrix(), n = m.length, s = 8, pad = 32, W = n * s + pad * 2;
+      const c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.fillStyle = '#000';
+      m.forEach((row, j) => row.forEach((v, i) => { if (v) x.fillRect(pad + i * s, pad + j * s, s, s); }));
+      const o = jsQR(x.getImageData(0, 0, W, W).data, W, W); return o && o.data; }""")
+    check("share code: reads as the app's address", read, "https://n0ru13s.github.io/vacuum.pack.tracker/")
+    check("share code: the caption matches", ev("v.EGG_ADDR"), "n0ru13s.github.io/vacuum.pack.tracker")
     check("places: cupboard, fridge, freezer", ev("v.LOCS"), ["Cupboard", "Fridge", "Freezer"])
 
     # Import: CSV parsing and the Zwilling mapping.
