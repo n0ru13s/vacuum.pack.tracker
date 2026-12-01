@@ -290,18 +290,29 @@ with sync_playwright() as p:
     check("no page errors in dark", errors2, [])
     browser.close()
 
-# Install test pages (diag/): each loads, and each one's install settings and icons can be fetched.
-import urllib.request
-from urllib.parse import urljoin
-for n in range(1, 12):
-    base = urljoin(URL, "diag/t%d/" % n)
-    try:
-        page = urllib.request.urlopen(base).read().decode()
-        murl = urljoin(base, page.split('rel="manifest" href="')[1].split('"')[0])
-        man = json.loads(urllib.request.urlopen(murl).read())
-        ok = all(urllib.request.urlopen(urljoin(murl, i["src"])).status == 200 for i in man["icons"]) and urllib.request.urlopen(urljoin(murl, man["start_url"])).status == 200
-    except Exception as e:
-        ok = str(e)
-    check("install test %d: page, settings, and icons load" % n, ok, True)
+# An ad blocker can rewrite the page and remove the line that points to the install settings. The page must put it back.
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+    pg = ctx.new_page()
+    seen = {}
+    def strip(route):
+        res = route.fetch()
+        body = res.text()
+        seen["had"] = '<link rel="manifest" href="manifest.webmanifest">' in body
+        route.fulfill(response=res, body=body.replace('<link rel="manifest" href="manifest.webmanifest">', '<script src="https://local.adguard.invalid/x.js"></script>'))
+    pg.route(URL, strip)
+    pg.goto(URL)
+    pg.wait_for_timeout(400)
+    check("install: the page as written has the install settings line", seen.get("had"), True)
+    check("install: the line is put back when a blocker removes it", pg.evaluate("[...document.querySelectorAll('link[rel~=manifest]')].map(l => new URL(l.href).pathname.split('/').pop())"), ["manifest.webmanifest"])
+    pg.unroute(URL)
+    pg.goto(URL)
+    pg.wait_for_timeout(400)
+    check("install: an untouched page has the line once, not twice", pg.locator("link[rel~=manifest]").count(), 1)
+    browser.close()
+
+sw = open(os.path.join(os.path.dirname(__file__), "..", "sw.js")).read()
+check("install: the page is fetched whole, not revalidated", ['cache: "reload"' in sw, 'cache: "no-cache"' in sw], [True, False])
 
 sys.exit(1 if fails else 0)

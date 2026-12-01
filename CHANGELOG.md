@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 (2026-12-01)
+
+- Fixed: Chrome on Android said "This app cannot be installed". An ad blocker (AdGuard) was rewriting the page and removing the line that points to the install settings, so Chrome found none. The app now puts that line back when it is missing.
+- Fixed: the rewritten page could stay on the phone after the ad blocker was turned off. The app now fetches the whole page afresh each time it is online.
+- Removed the temporary install test pages under `diag/`.
+
 ## 0.5.0 (2026-12-01)
 
 - A hidden extra on the opening screen: tap the red circle and the drawn code lifts off the label and resolves into a working code that opens the app when scanned, for sharing it. Tap again, or anywhere else, to put it away. With reduced motion it appears at once.

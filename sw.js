@@ -1,4 +1,4 @@
-const CACHE = "vpt-v8";
+const CACHE = "vpt-v9";
 const SHELL = ["./", "index.html", "vendor/jsqr.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -19,7 +19,8 @@ self.addEventListener("fetch", (e) => {
   if (isPage) {
     e.respondWith(caches.open(CACHE).then(async (c) => {
       const saved = await c.match(req, { ignoreSearch: true });
-      const net = fetch(req, { cache: "no-cache" }).then((res) => { if (res && res.ok) c.put(req, res.clone()); return res; });
+      // "reload" asks for the whole page again. "no-cache" let the browser reuse a copy an ad blocker had rewritten.
+      const net = fetch(req, { cache: "reload" }).then((res) => { if (res && res.ok) c.put(req, res.clone()); return res; });
       if (!saved) return net;
       const slow = new Promise((resolve) => setTimeout(() => resolve(null), 3000));
       const first = await Promise.race([net.catch(() => null), slow]);
