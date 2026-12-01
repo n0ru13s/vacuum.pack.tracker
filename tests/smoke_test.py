@@ -312,6 +312,15 @@ with sync_playwright() as p:
     check("install: an untouched page has the line once, not twice", pg.locator("link[rel~=manifest]").count(), 1)
     browser.close()
 
+# The browser's own install offer must not be held back.
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    pg = browser.new_context(viewport={"width": 390, "height": 844}).new_page()
+    pg.goto(URL)
+    pg.wait_for_timeout(400)
+    check("install: the browser's own offer is not held back", pg.evaluate("() => { const e = new Event('beforeinstallprompt', {cancelable: true}); window.dispatchEvent(e); return e.defaultPrevented; }"), False)
+    browser.close()
+
 sw = open(os.path.join(os.path.dirname(__file__), "..", "sw.js")).read()
 check("install: the page is fetched whole, not revalidated", ['cache: "reload"' in sw, 'cache: "no-cache"' in sw], [True, False])
 

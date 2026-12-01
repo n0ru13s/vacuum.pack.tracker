@@ -1,4 +1,4 @@
-const CACHE = "vpt-v9";
+const CACHE = "vpt-v10";
 const SHELL = ["./", "index.html", "vendor/jsqr.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

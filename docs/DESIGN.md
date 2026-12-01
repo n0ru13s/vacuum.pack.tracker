@@ -95,6 +95,8 @@ The same ledger on an ink ground, matching the dark splash.
 
 A screen of its own, opened with a gear at the top right of the list. A gear replaced the three dots because there is no longer a menu to open.
 
+Installing uses the browser's own prompt. The app does not hold it back or replace it; the full-screen and card versions on the canvas were set aside. "Install the app" in Settings asks the browser for the same prompt, and shows written steps when the browser has none to give.
+
 Sections: Appearance (theme, and a switch for the opening screen), Containers (rename container types), Your data (history, import, backup), About (install, version, licence).
 
 History lives here rather than on the list, so the list holds live items only.
