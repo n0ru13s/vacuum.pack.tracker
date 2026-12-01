@@ -330,17 +330,18 @@ for i in man["icons"]:
     data = urllib.request.urlopen(urljoin(URL, i["src"])).read()
     w, h = struct.unpack(">II", data[16:24])
     sizes[i["src"].split("/")[-1]] = "%dx%d" % (w, h) == i["sizes"] and data[:8] == b"\x89PNG\r\n\x1a\n"
-check("icon: each file loads at its stated size", sizes, {"icon-192.png": True, "icon-512.png": True, "icon-maskable-512.png": True})
+check("icon: no file keeps the old snowflake address", [i["src"] for i in man["icons"] if "icon-" in i["src"]], [])
+check("icon: each file loads at its stated size", sizes, {"valve-192.png": True, "valve-512.png": True, "valve-maskable-512.png": True})
 with sync_playwright() as p:
     browser = p.chromium.launch()
     pg = browser.new_page()
     pg.goto(URL)
-    px = pg.evaluate("""async () => { const out = {}; for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) { const im = new Image(); im.src = 'icons/' + f; await im.decode();
+    px = pg.evaluate("""async () => { const out = {}; for (const f of ['valve-192.png', 'valve-512.png', 'valve-maskable-512.png']) { const im = new Image(); im.src = 'icons/' + f; await im.decode();
       const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
       const mid = [...x.getImageData(im.width / 2, im.height / 2, 1, 1).data].slice(0, 3), edge = [...x.getImageData(2, 2, 1, 1).data];
       out[f] = [mid.join(','), edge[3] === 255 && edge[0] > 200]; } return out; }""")
     browser.close()
-check("icon: red valve in the middle, pale and solid to the edge", px, {f: ["179,54,27", True] for f in ["icon-192.png", "icon-512.png", "icon-maskable-512.png"]})
+check("icon: red valve in the middle, pale and solid to the edge", px, {f: ["179,54,27", True] for f in ["valve-192.png", "valve-512.png", "valve-maskable-512.png"]})
 
 sw = open(os.path.join(os.path.dirname(__file__), "..", "sw.js")).read()
 check("install: the page is fetched whole, not revalidated", ['cache: "reload"' in sw, 'cache: "no-cache"' in sw], [True, False])

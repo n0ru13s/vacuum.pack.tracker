@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4 (2026-12-01)
+
+- The icon files have new names, so an installed app notices the new icon without being reinstalled. Chrome treats an icon's address as permanent and only looks again when the address changes; 0.5.3 swapped the picture but kept the old addresses.
+
 ## 0.5.3 (2026-12-01)
 
 - New app icon: the red valve on the bag texture, taken from the opening screen. It replaces the snowflake. An installed app can take a day or so to show it; reinstalling shows it at once.
