@@ -263,7 +263,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.5.1", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.5.3", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -305,7 +305,8 @@ function setTheme(t){try{if(t==="system")localStorage.removeItem(THKEY);else loc
   if(t==="system")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",t);paintChrome();}
 function splashOn(){try{return localStorage.getItem(SPKEY)!=="0";}catch(e){return true;}}
 function setSplash(on){try{if(on)localStorage.removeItem(SPKEY);else localStorage.setItem(SPKEY,"0");}catch(e){}}
-var installEvt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();installEvt=e;});
+// The browser's own install offer is left alone, so it appears when the browser chooses. The event is kept so Settings can ask for it too.
+var installEvt=null;window.addEventListener("beforeinstallprompt",function(e){installEvt=e;});window.addEventListener("appinstalled",function(){installEvt=null;});
 function standalone(){return !!((window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true);}
 
 /* ---------- keep-for stops ---------- */
@@ -539,7 +540,7 @@ function renameSheet(k){var inp=h("input",{class:"name-in",type:"text",value:typ
   inp.addEventListener("keydown",function(e){if(e.key==="Enter")ok();});
   sheet([h("h2",{text:"Rename this type"}),inp,h("button",{class:"btn fill",type:"button",style:"flex:none",on:{click:ok}},"Save")]);setTimeout(function(){inp.focus();inp.select();},80);}
 function installSheet(){
-  if(installEvt){var ev=installEvt;installEvt=null;try{ev.prompt();return;}catch(e){}}
+  if(installEvt){var ev=installEvt;installEvt=null;try{var pr=ev.prompt();if(pr&&pr.catch)pr.catch(function(){});return;}catch(e){}}
   function st(n,t){return h("div",null,h("b",{text:String(n)}),h("span",{text:t}));}
   sheet([h("h2",{text:"Install the app"}),h("p",{text:"Installed, it opens full screen and works without a signal. In Chrome:"}),
     h("div",{class:"steps"},st(1,"Tap the three dots at the top right."),st(2,"Choose “Install and create shortcut”."),st(3,"Tap Install.")),

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.3 (2026-12-01)
+
+- New app icon: the red valve on the bag texture, taken from the opening screen. It replaces the snowflake. An installed app can take a day or so to show it; reinstalling shows it at once.
+
+## 0.5.2 (2026-12-01)
+
+- The app no longer holds back the browser's own install offer, so Chrome shows it when it chooses to. "Install the app" in Settings still works. The two custom install screens that were mocked up are not being built.
+
 ## 0.5.1 (2026-12-01)
 
 - Fixed: Chrome on Android said "This app cannot be installed". An ad blocker (AdGuard) was rewriting the page and removing the line that points to the install settings, so Chrome found none. The app now puts that line back when it is missing.

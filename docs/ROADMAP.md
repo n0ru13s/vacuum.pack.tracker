@@ -3,7 +3,7 @@
 ## Now: get it onto the phone
 
 - [ ] Turn on GitHub Pages (Settings, Pages, deploy from `main`, root).
-- [ ] Install from Chrome with "Add to Home screen".
+- [x] Install from Chrome with "Add to Home screen". (Fixed in 0.5.1; an ad blocker was removing the install settings line.)
 - [ ] Import the Zwilling export from the menu.
 
 ## Next: test on the phone
@@ -27,7 +27,8 @@ These could not be tested without a real device.
 
 ## Designed, waiting on a decision
 
-- [ ] Install prompt on first visit: full screen, or a card on the list. Until then, "Install the app" is in Settings.
+- [x] Install prompt on first visit: decided. Use the browser's own prompt, not a custom screen. "Install the app" stays in Settings.
+- [x] A new app icon: the valve. (0.5.3)
 
 ## Later: alerts
 
