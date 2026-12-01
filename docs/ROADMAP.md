@@ -28,7 +28,7 @@ These could not be tested without a real device.
 ## Designed, waiting on a decision
 
 - [x] Install prompt on first visit: decided. Use the browser's own prompt, not a custom screen. "Install the app" stays in Settings.
-- [ ] A new app icon, drawn by Peter. Needs `icons/icon-192.png`, `icons/icon-512.png`, and `icons/icon-maskable-512.png`.
+- [x] A new app icon: the valve. (0.5.3)
 
 ## Later: alerts
 

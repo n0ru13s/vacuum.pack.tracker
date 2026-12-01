@@ -72,6 +72,14 @@ Two earlier splash ideas were set aside: a plain icon-and-name screen (too gener
 - Hidden extra: tapping the red circle (the valve) opens a working code for sharing the app. The circle presses in and a ring spreads from it, the drawn code lifts off the label as a card, and its squares resolve into the real pattern from the centre outward, in about three quarters of a second. The card sits below the circle so the circle stays whole. Tapping the circle, the card, or anywhere else puts it away; swiping up still opens the app. Under reduced motion it appears at once.
 - The working code carries the app's address, which is fixed in the script (`EGG_BITS`). If the app ever moves, regenerate it; a test checks that it still reads as the address.
 
+## App icon
+
+The icon is the valve from the opening screen: the red dot in its grey ring, centred on the pale bag texture. It is the one mark that belongs only to this app, and the pale ground reads on both light and dark wallpapers.
+
+- One fixed icon. A home-screen icon cannot switch between light and dark, and the single-colour "themed" version Android offers was tried and rejected because it loses the red.
+- Other directions set aside: the valve on ink, the seal with the valve, the smiling code, a whole bag in miniature, and six further treatments of the valve (cropped, off-centre, moulded, red ground, ink with a pale ring, heavy ring).
+- The source is `icons/icon.svg`. The three PNGs are exported from it: 192 and 512 pixels, and a 512 pixel copy for Android to crop. The valve sits inside the central 80% circle so no crop cuts into it.
+
 ## Dark mode
 
 The same ledger on an ink ground, matching the dark splash.
