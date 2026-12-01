@@ -78,7 +78,8 @@ The icon is the valve from the opening screen: the red dot in its grey ring, cen
 
 - One fixed icon. A home-screen icon cannot switch between light and dark, and the single-colour "themed" version Android offers was tried and rejected because it loses the red.
 - Other directions set aside: the valve on ink, the seal with the valve, the smiling code, a whole bag in miniature, and six further treatments of the valve (cropped, off-centre, moulded, red ground, ink with a pale ring, heavy ring).
-- The source is `icons/icon.svg`. The three PNGs are exported from it: 192 and 512 pixels, and a 512 pixel copy for Android to crop. The valve sits inside the central 80% circle so no crop cuts into it.
+- The source is `icons/valve.svg`. The three PNGs are exported from it: 192 and 512 pixels, and a 512 pixel copy for Android to crop. The valve sits inside the central 80% circle so no crop cuts into it.
+- If the icon ever changes again, give the files new names. Chrome only re-reads an installed app's icon when its address changes.
 
 ## Dark mode
 
