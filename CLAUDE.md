@@ -9,6 +9,7 @@ Read `docs/DESIGN.md` before changing any screen, and `docs/ROADMAP.md` for what
 - One page, no build step, no framework: `index.html` holds the markup, styles, and script.
 - Hosted on GitHub Pages from the `main` branch root. All paths are relative because the site lives under `/vacuum.pack.tracker/`.
 - `sw.js` caches the app for offline use. The page itself is fetched from the network first, falling back to the saved copy when offline or slow; other files are served from the saved copy and refreshed in the background. **Bump `CACHE` in `sw.js` with every release**, or phones keep the old files.
+- Ad blockers that rewrite pages (AdGuard on Android does) can remove `<link rel="manifest">`, which makes Chrome say "This app cannot be installed". A small script in the head puts the link back, and `sw.js` fetches the page with `cache: "reload"` so a rewritten copy is not kept. Do not remove either. To see what a phone really received, use `chrome://inspect/#devices` with USB debugging; it may need `adb devices` run once on the computer before the phone asks for permission.
 - `vendor/jsqr.js` is the QR reader used when the browser has no `BarcodeDetector`.
 - Bump `VERSION` at the top of the script in `index.html` and add a line to `CHANGELOG.md` with every release.
 
