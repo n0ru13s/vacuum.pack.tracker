@@ -68,6 +68,9 @@ The splash is the bag itself: the embossed diamond texture, the double seal line
 - The label uses the full name, "Vacuum Pack Tracker". The list title and the home screen icon use "Vacuum Pack", because Android cuts icon labels at about 12 characters.
 
 Two earlier splash ideas were set aside: a plain icon-and-name screen (too generic), and a version built around one large number (really a home screen).
+- The drawn code is a mark, not a working code: three corner boxes, a nose, and a slight corner smile in the loose dots. It should read as a code first and a face second.
+- Hidden extra: tapping the red circle (the valve) opens a working code for sharing the app. The circle presses in and a ring spreads from it, the drawn code lifts off the label as a card, and its squares resolve into the real pattern from the centre outward, in about three quarters of a second. The card sits below the circle so the circle stays whole. Tapping the circle, the card, or anywhere else puts it away; swiping up still opens the app. Under reduced motion it appears at once.
+- The working code carries the app's address, which is fixed in the script (`EGG_BITS`). If the app ever moves, regenerate it; a test checks that it still reads as the address.
 
 ## Dark mode
 

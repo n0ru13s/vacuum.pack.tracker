@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 (2026-12-01)
+
+- A hidden extra on the opening screen: tap the red circle and the drawn code lifts off the label and resolves into a working code that opens the app when scanned, for sharing it. Tap again, or anywhere else, to put it away. With reduced motion it appears at once.
+- The drawn code on the label now has a slight corner smile. The three corner boxes and the nose are unchanged.
+
 ## 0.4.0 (2026-12-01)
 
 - The list now runs Cupboard, Fridge, Freezer. The Add, Edit, and Move choices follow the same order.
