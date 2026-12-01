@@ -113,6 +113,15 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400)
     check("import: rows in the list", pg.locator(".row").count(), 2)
     check("import: past-date section first", pg.locator(".sec").first.inner_text().strip().upper(), "PAST DATE")
+    dark = pg.locator(".row:has-text('Sample - Dark Roast')")
+    check("list: the code shows as a tag", dark.locator(".tag").inner_text(), "AAA1")
+    check("list: 20 days reads as weeks", dark.locator(".cnt").inner_text().split(), ["2", "weeks"])
+    check("list: 110 days past reads as months", pg.locator(".row:has-text('Sample - Light Roast') .cnt").inner_text().split(), ["3", "months", "past", "date"])
+    check("list: code columns line up", len(set(round(b["x"]) for b in pg.evaluate("[...document.querySelectorAll('.tagc')].map(e => e.getBoundingClientRect().toJSON())"))), 1)
+    check("list: the count stays inside the row", pg.evaluate("[...document.querySelectorAll('.row .cnt')].every(e => e.scrollWidth <= e.clientWidth + 1)"), True)
+    check("list: section headings are bold", pg.evaluate("getComputedStyle(document.querySelector('.sec')).fontWeight"), "700")
+    check("list: past-date rows do not show the word past", pg.evaluate("[...document.querySelectorAll('.cnt.red span:not(.vh)')].map(e => e.textContent)"), ["months"])
+    check("swipe: the used panel is red", pg.evaluate("getComputedStyle(document.querySelector('.act.used')).backgroundColor"), "rgb(179, 54, 27)")
 
     # Type the code of a container in use: asks its type once, then opens the item.
     pg.click("text=Scan a code")

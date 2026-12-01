@@ -39,7 +39,7 @@ Two link formats carry the same three values:
 
 - Interface text: plain words, Canadian spelling, sentence case, no jargon. Say "container", not "bag", for the thing with a code.
 - Never put user-supplied text into the page as markup. Build elements with the `h()` helper and `textContent`.
-- Colours and type are the tokens at the top of the stylesheet, with a dark set beside the light one. Use the tokens, never a literal colour, or dark mode breaks. Red is only for items past date.
+- Colours and type are the tokens at the top of the stylesheet, with a dark set beside the light one. Use the tokens, never a literal colour, or dark mode breaks. Red is only for items past date and the "Used it up" swipe panel.
 - Motion respects reduced-motion; keep new animations short and switch them off under it.
 - Photos are 4:3 everywhere: list thumbnail, item screen, and form preview.
 - Keep it one file unless there is a strong reason. Do not add a build step.

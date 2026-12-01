@@ -56,28 +56,32 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 .summary{margin:0;color:var(--muted)}
 .summary b{color:var(--red);font-weight:600}
 .icon-btn{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;flex:none}
-.sec{margin:0;padding:16px 0 8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--ink);display:flex;justify-content:space-between}
+.sec{margin:0;padding:16px 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--ink);display:flex;justify-content:space-between}
 .sec.red{color:var(--red)}
 .sec .n{color:var(--muted)}
 .row{display:block;width:100%;text-align:left}
-.rc{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line)}
+.rc{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line)}
 .rc.last{border-bottom:0}
 /* swipe a row: left to mark used, right to move */
 .swipe{position:relative;margin:0 -24px;overflow:hidden}
 .swipe .row{position:relative;padding:0 24px;background:var(--bg);touch-action:pan-y}
 .swipe .row.snap{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .act{position:absolute;top:0;bottom:0;width:148px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600}
-.act.used{right:0;background:var(--ink);color:var(--bg)}
+.act.used{right:0;background:var(--red);color:var(--bg)}
 .act.move{left:0;background:var(--line);color:var(--ink)}
 .thumb{flex:none;width:56px;height:42px;border-radius:6px;object-fit:cover;display:block}
 .thumb.none{border:1px solid var(--ph);color:var(--muted);font-weight:600;display:flex;align-items:center;justify-content:center}
 .row .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .row .nm{font-size:17px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .sub{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tagc{flex:none;width:44px;display:flex;justify-content:center}
+.tag{width:44px;box-sizing:border-box;padding:2px 0;border:1px solid var(--outline);border-radius:4px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.04em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cnt{flex:none;min-width:46px;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end}
 .cnt b{font-family:var(--mono);font-size:20px;font-weight:500;line-height:1.1}
 .cnt span{font-size:11px;color:var(--muted)}
 .cnt.red,.cnt.red span{color:var(--red)}
+.tagc+.cnt{width:46px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .empty{color:var(--muted);padding:40px 8px;text-align:center}
 .bar{position:absolute;left:0;right:0;bottom:0;padding:28px 24px 24px;background:linear-gradient(to bottom,var(--bg0),var(--bg) 36%);display:flex;gap:10px}
 .btn{height:58px;border-radius:29px;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;flex:1;text-align:center;padding:0 16px}
@@ -249,8 +253,8 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.3.1", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
-var LOCS=["Freezer","Fridge","Cupboard"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
+var VERSION="0.4.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
 
@@ -364,7 +368,10 @@ function parseQR(text){var t=String(text||"").trim(),g=function(k){var m=t.match
 /* ---------- list ---------- */
 function left(e){return diff(e.useBy,today());}
 function kept(e){return Math.max(0,diff(e.usedOn||e.useBy,e.packed));}
-function early(e){var d=diff(e.useBy,e.usedOn||e.useBy);return d>0?pl(d,"day")+" early":d<0?pl(-d,"day")+" late":"on the day";}
+// A length of time in the largest unit that fits: days up to 13, weeks up to 8, months up to 23, then years. Rounded down, so it never overstates.
+function parts(n){n=Math.abs(n);if(n<14)return [n,n===1?"day":"days"];if(n<61)return [Math.floor(n/7),"weeks"];if(n<730)return [Math.floor(n/30.4375),"months"];return [Math.floor(n/365),"years"];}
+function dur(n){var p=parts(n);return p[0]+" "+p[1];}
+function early(e){var d=diff(e.useBy,e.usedOn||e.useBy);return d>0?dur(d)+" early":d<0?dur(-d)+" late":"on the day";}
 function thumb(e,cls){var u=e.photo&&photoURL[e.photo];
   if(u)return h("img",{class:cls,src:u,alt:""});
   return h("span",{class:cls+" none","aria-hidden":"true",text:(e.name||"?").trim().charAt(0).toUpperCase()||"?"});}
@@ -390,14 +397,15 @@ function attachSwipe(wrap,btn,e){
   btn.addEventListener("pointerup",end);btn.addEventListener("pointercancel",end);
   used.addEventListener("click",function(){markUsed(e);});
 }
-function row(e,o){o=o||{};var n=left(e),sub=[],cnt;
+function row(e,o){o=o||{};var n=left(e),sub=[],cnt,p;
   if(o.loc&&e.location)sub.push(e.location); if(e.amount)sub.push(e.amount);
-  if(o.used){sub=[(e.usedOn?"Used "+nice(e.usedOn):"Used")+" · "+early(e)];cnt=h("span",{class:"cnt"},h("b",{text:String(kept(e))}),h("span",{text:"days kept"}));}
-  else if(n<0)cnt=h("span",{class:"cnt red"},h("b",{text:String(-n)}),h("span",{text:(n===-1?"day":"days")+" past"}));
+  if(o.used){sub=[(e.usedOn?"Used "+nice(e.usedOn):"Used")+" · "+early(e)];p=parts(kept(e));cnt=h("span",{class:"cnt"},h("b",{text:String(p[0])}),h("span",{text:p[1]+" kept"}));}
+  else if(n<0){p=parts(n);cnt=h("span",{class:"cnt red"},h("b",{text:String(p[0])}),h("span",{text:p[1]}),h("span",{class:"vh",text:" past date"}));}
   else if(n===0)cnt=h("span",{class:"cnt"},h("b",{text:"0"}),h("span",{text:"today"}));
-  else cnt=h("span",{class:"cnt"},h("b",{text:String(n)}),h("span",{text:n===1?"day":"days"}));
+  else{p=parts(n);cnt=h("span",{class:"cnt"},h("b",{text:String(p[0])}),h("span",{text:p[1]}));}
   var btn=h("button",{class:"row",type:"button"},h("span",{class:"rc"+(o.last?" last":"")},
-    thumb(e,"thumb"),h("span",{class:"txt"},h("span",{class:"nm",text:e.name||"Untitled"}),sub.length?h("span",{class:"sub",text:sub.join(" · ")}):null),cnt));
+    thumb(e,"thumb"),h("span",{class:"txt"},h("span",{class:"nm",text:e.name||"Untitled"}),sub.length?h("span",{class:"sub",text:sub.join(" · ")}):null),
+    o.used?null:h("span",{class:"tagc"},e.code?h("span",{class:"tag",text:e.code}):null),cnt));
   btn.addEventListener("click",function(){if(btn._drag){btn._drag=false;return;}if(openRow===btn){closeOpenRow();return;}go({v:"item",id:e.id});});
   if(!o.swipe)return btn;
   var wrap=h("div",{class:"swipe"},h("div",{class:"act move","aria-hidden":"true"},svg(I.arrow,{s:20,w:2.2}),"Move"),
@@ -437,7 +445,7 @@ function vUsed(){
   var sc=h("div",{class:"scroll",style:"padding-bottom:32px"},h("h1",{text:"History"}));
   if(!u.length)sc.appendChild(h("div",{class:"empty",text:"Nothing has been used up yet. Items land here when you mark them used."}));
   else{var avg=Math.round(u.reduce(function(t,e){return t+kept(e);},0)/u.length);
-    sc.appendChild(h("p",{class:"summary",style:"padding-top:6px",text:u.length+" used up. Kept "+pl(avg,"day")+" on average."}));
+    sc.appendChild(h("p",{class:"summary",style:"padding-top:6px",text:u.length+" used up. Kept "+dur(avg)+" on average."}));
     var groups=[],by={};u.forEach(function(e){var k=(e.usedOn||"").slice(0,7)||"none";if(!by[k]){by[k]=[];groups.push(k);}by[k].push(e);});
     groups.forEach(function(k){var label=k==="none"?"Date unknown":parse(k+"-01").toLocaleDateString("en-CA",{month:"long",year:"numeric"});sc.appendChild(section(label,by[k],{used:true}));});}
   return h("div",{class:"view"},backNav("Back to settings"),sc);
@@ -456,11 +464,11 @@ function vItem(st){
     :used?null:h("button",{class:"photo none",type:"button",on:{click:function(){takePhoto(function(id){upd(e.id,{photo:id});show(cur);});}}},svg(I.cam,{s:28,w:1.8}),"Add a photo");
   var cr,bar=h("i"),span=Math.max(1,diff(e.useBy,e.packed)),labels;
   if(used){
-    cr=h("div",{class:"count-row"},h("div",{class:"big"},h("b",{text:String(kept(e))}),h("span",{text:(kept(e)===1?"day":"days")+" kept"})),h("div",{class:"by",text:early(e)}));
+    cr=h("div",{class:"count-row"},h("div",{class:"big"},h("b",{text:String(parts(kept(e))[0])}),h("span",{text:parts(kept(e))[1]+" kept"})),h("div",{class:"by",text:early(e)}));
     bar.style.width=Math.round(Math.min(1,Math.max(.02,kept(e)/span))*100)+"%";
     labels=h("div",{class:"prog-l"},h("span",{text:"Packed "+nice(e.packed)}),h("span",{text:"Use by was "+nice(e.useBy)}));
   }else{
-    var big=n<0?[h("b",{text:String(-n)}),h("span",{text:(n===-1?"day":"days")+" past date"})]:n===0?[h("span",{text:"Use today"})]:[h("b",{text:String(n)}),h("span",{text:(n===1?"day":"days")+" left"})];
+    var pn=parts(n),big=n<0?[h("b",{text:String(pn[0])}),h("span",{text:pn[1]+" past date"})]:n===0?[h("span",{text:"Use today"})]:[h("b",{text:String(pn[0])}),h("span",{text:pn[1]+" left"})];
     cr=h("div",{class:"count-row"+(n<0?" red":"")},h("div",{class:"big"},big[0],big[1]||null),h("div",{class:"by",text:"Use by "+niceW(e.useBy)}));
     bar.style.width=Math.round(Math.min(1,Math.max(.02,diff(today(),e.packed)/span))*100)+"%";
     labels=h("div",{class:"prog-l"},h("span",{text:"Packed "+nice(e.packed)}),h("span",{text:nice(e.useBy)}));
@@ -715,7 +723,7 @@ function buildSplash(){
   if(act.length){var nums=h("div",{class:"nums"},h("span",null,h("b",{text:String(act.length)}),"sealed"));
     if(past.length)nums.appendChild(h("span",{class:"red"},h("b",{text:String(past.length)}),"past date"));
     var n=nx?left(nx):0;
-    sum=h("div",{class:"sum"},nums,nx?h("span",{class:"next",text:"Next up: "+(nx.name||"Untitled")+(n===0?", today":", in "+pl(n,"day"))}):null);}
+    sum=h("div",{class:"sum"},nums,nx?h("span",{class:"next",text:"Next up: "+(nx.name||"Untitled")+(n===0?", today":", in "+dur(n))}):null);}
   var hint=h("button",{class:"hint",type:"button","aria-label":"Open the app"},svg('<path d="M6 14l6-6 6 6"/>',{s:20}),"Swipe up");
   var s=h("div",{id:"splash",role:"dialog","aria-label":"Vacuum Pack Tracker"},
     h("div",{class:"seal",style:"top:11.4%","aria-hidden":"true"}),h("div",{class:"seal",style:"top:calc(11.4% + 10px)","aria-hidden":"true"}),
@@ -746,7 +754,7 @@ function buildSplash(){
 }
 
 /* ---------- test hook: only with ?test=1 in the address ---------- */
-if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS};
+if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS};
 
 /* ---------- start ---------- */
 load();paintChrome();

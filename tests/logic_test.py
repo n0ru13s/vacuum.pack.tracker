@@ -52,9 +52,20 @@ with sync_playwright() as p:
     # History figures.
     e = '{packed:"2026-08-15", useBy:"2026-11-13", usedOn:"%s"}'
     check("history: days kept", ev("v.kept(" + e % "2026-10-15" + ")"), 61)
-    check("history: early", ev("v.early(" + e % "2026-10-15" + ")"), "29 days early")
+    check("history: early", ev("v.early(" + e % "2026-10-15" + ")"), "4 weeks early")
     check("history: one day late", ev("v.early(" + e % "2026-11-14" + ")"), "1 day late")
     check("history: on the day", ev("v.early(" + e % "2026-11-13" + ")"), "on the day")
+
+    # Lengths of time: the largest unit that fits, rounded down.
+    check("time: 1 day", ev("v.dur(1)"), "1 day")
+    check("time: 13 days", ev("v.dur(13)"), "13 days")
+    check("time: 14 days is 2 weeks", ev("v.dur(14)"), "2 weeks")
+    check("time: 60 days is 8 weeks", ev("v.dur(60)"), "8 weeks")
+    check("time: 61 days is 2 months", ev("v.dur(61)"), "2 months")
+    check("time: 729 days is 23 months", ev("v.dur(729)"), "23 months")
+    check("time: 730 days is 2 years", ev("v.dur(730)"), "2 years")
+    check("time: past dates use the same units", ev("v.dur(-110)"), "3 months")
+    check("places: cupboard, fridge, freezer", ev("v.LOCS"), ["Cupboard", "Fridge", "Freezer"])
 
     # Import: CSV parsing and the Zwilling mapping.
     rows = ev('v.parseCSV("id,name,description\\n1,\\"Detour - A\\",\\"Toffee, fig\\"\\n2,B,\\"She said \\"\\"hi\\"\\"\\"\\r\\n")')

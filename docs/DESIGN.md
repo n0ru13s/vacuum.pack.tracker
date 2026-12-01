@@ -4,7 +4,7 @@ The design was worked out as mockups before the build. This records what was dec
 
 ## Direction: "Ledger"
 
-A quiet typographic list. Ink on warm paper, one typeface for text and a monospace for numbers and codes. Colour appears only when something needs attention: red for items past date.
+A quiet typographic list. Ink on warm paper, one typeface for text and a monospace for numbers and codes. Colour appears only when something needs attention: red for items past date, and for the "Used it up" swipe.
 
 Two other directions were mocked up and set aside: "Countdown" (dark, built around a single use-next item) and "Shelf" (a photo grid).
 
@@ -22,8 +22,11 @@ Two other directions were mocked up and set aside: "Countdown" (dark, built arou
 ## List
 
 - The list is the product, so it starts at the top. A one-line summary replaces count tiles.
-- Past-date items are pinned first. Everything else is grouped by where it is stored: Freezer, Fridge, Cupboard.
-- Each row: a 4:3 thumbnail, the name on one line (cut off with an ellipsis), the amount beneath when there is one, and the days left as a single number on the right.
+- Section headings are bold capitals, so the places read as the structure of the list.
+- Past-date items are pinned first. Everything else is grouped by where it is stored: Cupboard, Fridge, Freezer.
+- Each row: a 4:3 thumbnail, the name on one line (cut off with an ellipsis), the amount beneath when there is one, the container code as an outlined tag in its own column, and the time left as a single number on the right.
+- The code column has a fixed width so codes line up and can be scanned down the list against the container in hand. A row without a code leaves it empty. History rows do not show it.
+- Time reads in the largest unit that fits: days up to 13, weeks up to 8, months up to 23, then years, rounded down so the time left is never overstated. In the Past date section the red figure and the heading carry "past", so the row shows the unit alone and the code column stays aligned; screen readers still hear "past date".
 - Items without a photo show the first letter of the name in an outlined box of the same shape, so rows stay aligned.
 - Two labelled buttons sit at thumb reach: "Scan a code" (main) and "Add manually". An icon alone was judged not obvious enough.
 
@@ -103,9 +106,9 @@ History lives here rather than on the list, so the list holds live items only.
 
 ## Row swipes
 
-- Swipe left reveals a dark "Used it up" panel. A short swipe leaves it open to tap; a long swipe completes it. Undo follows for five seconds.
+- Swipe left reveals a red "Used it up" panel. A short swipe leaves it open to tap; a long swipe completes it. Undo follows for five seconds.
 - Swipe right reveals a pale "Move" panel and always opens the move menu, since a place still has to be chosen.
-- Dark marks the action that removes the item from the list; pale marks the one that only relocates it.
+- Red marks the action that removes the item from the list; pale marks the one that only relocates it.
 - The item screen keeps its "Used it up" and "Move" buttons, so nothing depends on knowing the swipes.
 
 ## Motion
