@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 (2026-12-01)
+
+- Alerts: a notification before something goes past its date, and a reminder each Monday for anything already past. Choose how far ahead (on the day, 3 days, 1 week) and morning or evening, and send a test alert to check it works.
+- Only use-by dates and the phone's notification address go to the alerts service. The alert's words, with the item's name, place, and code, are written on the phone.
+- The service itself is in the new `alerts/` folder and runs on Cloudflare. Until its address is put in the app, the Alerts row in Settings stays hidden, so nothing changes yet for anyone using the app.
+
 ## 0.5.4 (2026-12-01)
 
 - The icon files have new names, so an installed app notices the new icon without being reinstalled. Chrome treats an icon's address as permanent and only looks again when the address changes; 0.5.3 swapped the picture but kept the old addresses.

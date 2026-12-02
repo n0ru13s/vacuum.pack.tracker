@@ -30,12 +30,13 @@ These could not be tested without a real device.
 - [x] Install prompt on first visit: decided. Use the browser's own prompt, not a custom screen. "Install the app" stays in Settings.
 - [x] A new app icon: the valve. (0.5.3)
 
-## Later: alerts
+## Now: alerts
 
-- [ ] Show a count of past-date items on the app icon (partly in place).
-- [ ] Create a second, private repository for use-by dates and the phone's delivery address.
-- [ ] Add a daily scheduled GitHub Action that sends an alert when something is due.
-- [ ] Add a setting in the app to turn alerts on and connect it to that repository.
+- [x] Design the alert screens and wording.
+- [x] Build the alerts service (`alerts/`) and the app side. (0.6.0)
+- [ ] Peter: create a free Cloudflare account and connect it to this repository, folder `alerts`.
+- [ ] Put the service's address in the app (`ALERTS_URL` in `index.html`) so the Alerts row appears.
+- [ ] Try it on the phone: turn on, send a test alert, and live with it for a couple of weeks.
 
 ## Ideas, not committed
 

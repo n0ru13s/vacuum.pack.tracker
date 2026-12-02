@@ -10,5 +10,9 @@ echo "== Logic =="
 python3 tests/logic_test.py || status=1
 echo "== Flows =="
 python3 tests/smoke_test.py || status=1
+echo "== Alerts service =="
+python3 tests/alerts_test.py || status=1
+echo "== Alerts in the app =="
+python3 tests/alerts_app_test.py || status=1
 [ $status -eq 0 ] && echo "All tests passed." || echo "Some tests FAILED."
 exit $status
