@@ -132,6 +132,13 @@ History lives here rather than on the list, so the list holds live items only.
 - Messages rise and fade in. Rows spring back or slide away when swiped.
 - All of it is switched off when the phone asks for reduced motion.
 
-## Alerts (not built yet)
+## Alerts
 
-Planned approach: a count on the app icon, plus a daily scheduled GitHub Action in a second, private repository that sends an alert when something is due. Only use-by dates and the phone's delivery address would leave the phone. See `ROADMAP.md`.
+People do not open a freezer list every day, so the app has to speak up. Alerts are reached from Settings.
+
+- **Before turning on:** one sentence on what alerts do, a plain statement of what leaves the phone, and one button. The phone then asks for permission.
+- **Settings:** how far ahead (on the day, 3 days, 1 week), time of day (morning or evening), and two switches: things coming up, and a reminder each Monday for anything past date. One check: "Send a test alert". A "Next alert" line was mocked up and dropped; the test alert proves more, and a date worked out on the phone could be wrong if the service had stopped.
+- **The wording** names the item, its place, and its code, so the right container can be pulled without opening the app. Several items share one alert. Days with nothing due are silent.
+- **Privacy:** the service is sent only use-by dates, the address the phone's notifications go to, its time zone, and the settings. It nudges the phone with an empty message, and the phone writes the words from its own copy of the items. Turning alerts off deletes the phone's record.
+- **Why a service:** the first plan used a private GitHub repository and a key pasted into the app, which only the owner could have used. A small shared service (`alerts/`, a Cloudflare Worker) lets anyone turn alerts on with one tap.
+- The Alerts row stays hidden until the service's address is set in the app (`ALERTS_URL`).

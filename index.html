@@ -205,6 +205,12 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 .srow small{font-size:13px;color:var(--muted);font-weight:400}
 .srow .sr{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;flex:none}
 .sblock{padding:12px 0 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;font-weight:500}
+.lead{margin:0;padding-top:12px;font-size:16px;line-height:1.45}
+.card{margin-top:20px;padding:16px;border:1px solid var(--outline);border-radius:14px;display:flex;flex-direction:column;gap:10px}
+.card b{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.card span{font-size:14px;line-height:1.45;color:var(--muted)}
+.abtn{display:flex;padding-top:24px}
+.fine{margin:0;padding-top:14px;font-size:13px;line-height:1.45;color:var(--muted)}
 .switch{flex:none;width:54px;height:32px;border-radius:16px;border:1.5px solid var(--outline);display:flex;align-items:center;transition:background-color .15s,border-color .15s}
 .switch i{width:22px;height:22px;margin:0 4px;border-radius:11px;background:var(--muted);transition:transform .15s,background-color .15s}
 .switch[aria-checked=true]{background:var(--ink);border-color:var(--ink)}
@@ -260,10 +266,11 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <input type="file" id="import-input" accept=".json,.csv,application/json,text/csv" hidden>
 
 <script src="vendor/jsqr.js"></script>
+<script src="alerts.js"></script>
 <script>
 (function(){
 "use strict";
-var VERSION="0.5.4", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.6.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -328,7 +335,7 @@ function keepLabel(packed,useBy){for(var i=0;i<STOPS.length;i++)if(addStop(packe
 /* ---------- storage ---------- */
 function list(){return Array.from(entries.values());}
 function active(){return list().filter(function(e){return e.status==="active";});}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(list()));localStorage.setItem(TKEY,JSON.stringify(types));badge();return true;}catch(e){toast("Couldn't save to this phone. Its storage may be full or blocked.");return false;}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(list()));localStorage.setItem(TKEY,JSON.stringify(types));badge();alertsSoon();return true;}catch(e){toast("Couldn't save to this phone. Its storage may be full or blocked.");return false;}}
 function load(){
   try{JSON.parse(localStorage.getItem(KEY)||"[]").forEach(function(e){if(e&&e.id)entries.set(String(e.id),e);});}catch(e){}
   try{types=JSON.parse(localStorage.getItem(TKEY)||"{}")||{};}catch(e){types={};}
@@ -358,7 +365,7 @@ function show(st,dir){
   stopScan();openRow=null;cur=st||{v:"list",d:0};
   if(cur.v==="item"&&!entries.has(cur.id)){cur={v:"list",d:depth};history.replaceState(cur,"");}
   if(cur.v==="form"&&!form){cur={v:"list",d:depth};history.replaceState(cur,"");}
-  var el=({list:vList,used:vUsed,item:vItem,form:vForm,scan:vScan,settings:vSettings,types:vTypes})[cur.v](cur);
+  var el=({list:vList,used:vUsed,item:vItem,form:vForm,scan:vScan,settings:vSettings,types:vTypes,alerts:vAlerts})[cur.v](cur);
   var olds=Array.prototype.slice.call(app.children);
   app.appendChild(el);
   if(dir&&olds.length&&!REDUCE){var o=olds.pop();olds.forEach(function(x){x.remove();});el.classList.add("in-"+dir);o.classList.add("out-"+dir);o.style.pointerEvents="none";setTimeout(function(){o.remove();},210);setTimeout(function(){el.classList.remove("in-"+dir);},260);}
@@ -515,6 +522,8 @@ function vSettings(){
     head("Appearance"),
     h("div",{class:"sblock"},h("span",{text:"Theme"}),seg),
     h("div",{class:"srow last"},h("span",{class:"sl"},h("span",{text:"Opening screen"}),h("small",{text:"Show the bag and summary on launch"})),sw),
+    alertsUrl()?head("Alerts"):null,
+    alertsUrl()?srow("Alerts",alertPrefs().on?"On":"Off",function(){go({v:"alerts"});},{last:true,sub:"A notification before things go past date"}):null,
     head("Containers"),
     srow("Container types",typeN,function(){go({v:"types"});},{last:true}),
     head("Your data"),
@@ -526,6 +535,80 @@ function vSettings(){
     srow("Version",VERSION),
     srow("Licence","MIT",null,{last:true}));
   return h("div",{class:"view"},backNav("Back to the list"),sc);
+}
+/* ---------- alerts ---------- */
+// The alerts service's address. Empty means alerts are not offered. With ?test=1 the tests may point it elsewhere.
+var ALERTS_URL="",AKEY="vpt.alerts",TESTING=/[?&]test=1(&|$)/.test(location.search);
+function alertsUrl(){try{if(TESTING){var u=localStorage.getItem("vpt.alertsUrl");if(u)return u;}}catch(e){}return ALERTS_URL;}
+function alertPrefs(){var d={on:false,id:"",lead:3,slot:"am",upcoming:true,past:true};try{var s=JSON.parse(localStorage.getItem(AKEY)||"null");if(s)for(var k in d)if(k in s)d[k]=s[k];}catch(e){}return d;}
+function setAlertPrefs(p){try{localStorage.setItem(AKEY,JSON.stringify(p));}catch(e){}}
+function fakePush(){return TESTING&&window.__vptPush?window.__vptPush:null;}
+function alertsCan(){return !!(alertsUrl()&&window.VPTAlerts&&window.caches&&(fakePush()||("serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window)));}
+function newId(){var b=new Uint8Array(24),s="";crypto.getRandomValues(b);for(var i=0;i<b.length;i++)s+=(b[i]<16?"0":"")+b[i].toString(16);return s;}
+function unb64(s){var t=atob(s.replace(/-/g,"+").replace(/_/g,"/")),a=new Uint8Array(t.length);for(var i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a;}
+// A copy of the sealed items for the offline worker, which writes the alert's words. It never leaves the phone.
+function mirrorAlerts(extra){if(!window.caches||!window.VPTAlerts)return Promise.resolve();var p=alertPrefs();
+  return caches.open(VPTAlerts.DATA).then(function(c){return c.match(VPTAlerts.FILE).then(function(r){return r?r.json():{};}).catch(function(){return {};}).then(function(old){
+    var d={entries:active().map(function(e){return {name:e.name,location:e.location,code:e.code,useBy:e.useBy,status:"active"};}),prefs:{lead:p.lead,upcoming:p.upcoming,past:p.past},testUntil:(extra&&extra.testUntil)||old.testUntil||0};
+    return c.put(VPTAlerts.FILE,new Response(JSON.stringify(d),{headers:{"Content-Type":"application/json"}}));});}).catch(function(){});}
+function pushSub(){var f=fakePush();if(f)return Promise.resolve(f.get());return navigator.serviceWorker.ready.then(function(r){return r.pushManager.getSubscription();});}
+// What the service is sent: dates, where to send the nudge, and the settings. Nothing else.
+function alertsBody(sub){var p=alertPrefs(),tz="UTC";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";}catch(e){}
+  return {endpoint:sub.endpoint,dates:VPTAlerts.dates(list()),lead:p.lead,slot:p.slot,tz:tz,upcoming:p.upcoming,past:p.past};}
+function alertsSync(){var p=alertPrefs();if(!p.on||!alertsCan())return Promise.resolve(false);
+  return Promise.all([mirrorAlerts(),pushSub()]).then(function(a){if(!a[1])return false;
+    return fetch(alertsUrl()+"/phone/"+p.id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(alertsBody(a[1]))}).then(function(r){return r.ok;});}).catch(function(){return false;});}
+var syncT=0;
+function alertsSoon(){clearTimeout(syncT);if(alertPrefs().on)syncT=setTimeout(alertsSync,TESTING?50:4000);}
+function alertsOn(){
+  var ask=fakePush()?Promise.resolve("granted"):Notification.requestPermission();
+  return Promise.resolve(ask).then(function(perm){if(perm!=="granted")throw "blocked";
+      return fetch(alertsUrl()+"/key").then(function(r){if(!r.ok)throw "service";return r.json();},function(){throw "service";});})
+    .then(function(j){var f=fakePush();if(f)return f.subscribe(j.key);
+      return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64(j.key)});}).catch(function(){throw "blocked";});})
+    .then(function(){var p=alertPrefs();p.on=true;if(!p.id)p.id=newId();setAlertPrefs(p);return alertsSync();})
+    .then(function(ok){if(!ok){var p=alertPrefs();p.on=false;setAlertPrefs(p);throw "service";}});
+}
+function alertsOff(){var p=alertPrefs(),id=p.id;p.on=false;p.id="";setAlertPrefs(p);clearTimeout(syncT);
+  var gone=id?fetch(alertsUrl()+"/phone/"+id,{method:"DELETE"}).catch(function(){}):Promise.resolve();
+  var un=pushSub().then(function(s){if(s&&s.unsubscribe)return s.unsubscribe();}).catch(function(){});
+  var wipe=window.caches?caches.delete(VPTAlerts.DATA).catch(function(){}):Promise.resolve();
+  return Promise.all([gone,un,wipe]);}
+function alertsTest(){var p=alertPrefs();
+  return mirrorAlerts({testUntil:Date.now()+5*60000}).then(function(){return fetch(alertsUrl()+"/phone/"+p.id+"/test",{method:"POST"});}).then(function(r){return r.ok;},function(){return false;});}
+function sw2(label,on,fn){var s=h("button",{class:"switch",type:"button",role:"switch","aria-checked":String(on),"aria-label":label},h("i"));
+  s.addEventListener("click",function(){var v=s.getAttribute("aria-checked")!=="true";s.setAttribute("aria-checked",String(v));fn(v);});return s;}
+function vAlerts(){
+  var p=alertPrefs(),sc=h("div",{class:"scroll",style:"padding-bottom:32px"},h("h1",{text:"Alerts"}));
+  function set(k,v){var q=alertPrefs();q[k]=v;setAlertPrefs(q);mirrorAlerts();alertsSoon();}
+  function choice(label,key,opts){var seg=h("div",{class:"seg"});opts.forEach(function(o){seg.appendChild(h("button",{type:"button","aria-pressed":String(p[key]===o[0]),text:o[1],on:{click:function(){set(key,o[0]);
+    Array.prototype.forEach.call(seg.children,function(b,i){b.setAttribute("aria-pressed",String(opts[i][0]===o[0]));});}}}));});
+    return h("div",{class:"sblock"},h("span",{text:label}),seg);}
+  if(!alertsCan()){
+    sc.appendChild(h("p",{class:"lead",text:"This browser cannot receive alerts. They work in the app installed from Chrome on Android."}));
+  }else if(!p.on){
+    var err=h("div",{class:"err",role:"alert",style:"padding-top:12px",hidden:true}),btn=h("button",{class:"btn fill",type:"button",text:"Turn on alerts"});
+    btn.addEventListener("click",function(){btn.disabled=true;btn.textContent="Turning on…";err.hidden=true;
+      alertsOn().then(function(){toast("Alerts are on");if(cur.v==="alerts")show(cur);},function(why){btn.disabled=false;btn.textContent="Turn on alerts";err.hidden=false;
+        err.textContent=why==="blocked"?"Notifications are blocked for this app. Allow them in your phone’s settings, then try again.":"Could not reach the alerts service. Check your connection and try again.";});});
+    sc.appendChild(h("p",{class:"lead",text:"Get a notification before something goes past its date, so you do not have to remember to check."}));
+    sc.appendChild(h("div",{class:"card"},h("b",{text:"What leaves this phone"}),h("span",{text:"Only the use-by dates and the address this phone gets notifications at. Names, photos, and notes stay here. The alert’s wording is put together on the phone."})));
+    sc.appendChild(h("div",{class:"abtn"},btn));sc.appendChild(err);
+    sc.appendChild(h("p",{class:"fine",style:"text-align:center",text:"Your phone will ask for permission."}));
+  }else{
+    sc.appendChild(h("div",{class:"srow"},h("span",{class:"sl"},h("span",{text:"Alerts"}),h("small",{text:"On for this phone"})),
+      sw2("Alerts",true,function(){alertsOff().then(function(){toast("Alerts are off");if(cur.v==="alerts")show(cur);});})));
+    sc.appendChild(head("When to tell me"));
+    sc.appendChild(choice("How far ahead","lead",[[0,"On the day"],[3,"3 days"],[7,"1 week"]]));
+    sc.appendChild(choice("Time of day","slot",[["am","Morning"],["pm","Evening"]]));
+    sc.appendChild(head("What to tell me about"));
+    sc.appendChild(h("div",{class:"srow"},h("span",{class:"sl"},h("span",{text:"Coming up"}),h("small",{text:"Things reaching their date"})),sw2("Coming up",p.upcoming,function(v){set("upcoming",v);})));
+    sc.appendChild(h("div",{class:"srow last"},h("span",{class:"sl"},h("span",{text:"Past date"}),h("small",{text:"A reminder each Monday until used"})),sw2("Past date",p.past,function(v){set("past",v);})));
+    sc.appendChild(head("Check"));
+    sc.appendChild(srow("Send a test alert",null,function(){toast("Sending a test alert…");alertsTest().then(function(ok){toast(ok?"Test alert sent. It should arrive in a few seconds.":"Could not send the test alert. Check your connection.");});},{last:true,sub:"Arrives in a few seconds"}));
+    sc.appendChild(h("p",{class:"fine",text:"Only use-by dates and this phone’s notification address are sent. Names stay on the phone."}));
+  }
+  return h("div",{class:"view"},backNav("Back to Settings"),sc);
 }
 function vTypes(){
   var keys=Object.keys(types).sort(),sc=h("div",{class:"scroll",style:"padding-bottom:32px"},h("h1",{text:"Container types"}));
@@ -804,13 +887,13 @@ function buildSplash(){
 }
 
 /* ---------- test hook: only with ?test=1 in the address ---------- */
-if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS,eggMatrix:eggMatrix,EGG_ADDR:EGG_ADDR};
+if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS,alertPrefs:alertPrefs,alertsBody:alertsBody,eggMatrix:eggMatrix,EGG_ADDR:EGG_ADDR};
 
 /* ---------- start ---------- */
 load();paintChrome();
 (function(){
   var nav=(performance.getEntriesByType&&performance.getEntriesByType("navigation")[0])||{},fresh=!nav.type||nav.type==="navigate";
-  var st=history.state,known={list:1,used:1,item:1,form:1,scan:1,settings:1,types:1},onSplash=false,draft=null;
+  var st=history.state,known={list:1,used:1,item:1,form:1,scan:1,settings:1,types:1,alerts:1},onSplash=false,draft=null;
   try{onSplash=sessionStorage.getItem("vpt.onSplash")==="1";draft=JSON.parse(sessionStorage.getItem("vpt.draft")||"null");sessionStorage.removeItem("vpt.draft");}catch(e){}
   if(fresh||!st||!known[st.v])st=null;
   if(st&&draft&&draft.form&&(st.v==="form"||st.v==="scan")){form=draft.form;scanMode=draft.scanMode||"nav";}
@@ -818,7 +901,7 @@ load();paintChrome();
   if(splashOn()&&(!st||onSplash))buildSplash();else{try{sessionStorage.removeItem("vpt.onSplash");}catch(e){}}
 })();
 window.addEventListener("pagehide",function(){try{if(form)sessionStorage.setItem("vpt.draft",JSON.stringify({form:form,scanMode:scanMode}));else sessionStorage.removeItem("vpt.draft");}catch(e){}});
-badge();
+badge();alertsSync();
 if(window.matchMedia){try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintChrome);}catch(e){}}
 openDB().then(loadPhotos).then(function(){if(cur.v==="list"||cur.v==="used"||cur.v==="item")show(cur);});
 if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist().catch(function(){});}catch(e){}}

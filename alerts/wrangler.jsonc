@@ -1,0 +1,16 @@
+{
+  // The alerts service for Vacuum Pack Tracker. Deployed by Cloudflare from this folder.
+  "name": "vacuum-pack-alerts",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  // Storage is created by Cloudflare on the first deploy.
+  "kv_namespaces": [{ "binding": "STORE" }],
+  // Runs at the top of every hour. Each phone is nudged in its own morning or evening.
+  "triggers": { "crons": ["0 * * * *"] },
+  "vars": {
+    // Only pages from these addresses may talk to the service.
+    "ALLOWED_ORIGINS": "https://n0ru13s.github.io",
+    // Push services ask who is sending. This is that contact.
+    "CONTACT": "https://n0ru13s.github.io/vacuum.pack.tracker/"
+  }
+}

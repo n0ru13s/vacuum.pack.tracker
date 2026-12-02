@@ -6,7 +6,7 @@ Read `docs/DESIGN.md` before changing any screen, and `docs/ROADMAP.md` for what
 
 ## How it is built
 
-- One page, no build step, no framework: `index.html` holds the markup, styles, and script.
+- One page, no build step, no framework: `index.html` holds the markup, styles, and script. The one exception is `alerts.js`, the alert wording, which the page and `sw.js` both load so the words are written in one place.
 - Hosted on GitHub Pages from the `main` branch root. All paths are relative because the site lives under `/vacuum.pack.tracker/`.
 - `sw.js` caches the app for offline use. The page itself is fetched from the network first, falling back to the saved copy when offline or slow; other files are served from the saved copy and refreshed in the background. **Bump `CACHE` in `sw.js` with every release**, or phones keep the old files.
 - Ad blockers that rewrite pages (AdGuard on Android does) can remove `<link rel="manifest">`, which makes Chrome say "This app cannot be installed". A small script in the head puts the link back, and `sw.js` fetches the page with `cache: "reload"` so a rewritten copy is not kept. Do not remove either. To see what a phone really received, use `chrome://inspect/#devices` with USB debugging; it may need `adb devices` run once on the computer before the phone asks for permission.
@@ -16,10 +16,11 @@ Read `docs/DESIGN.md` before changing any screen, and `docs/ROADMAP.md` for what
 
 ## Where data lives
 
-Everything stays on the phone. There is no server.
+Everything stays on the phone, with one exception: when alerts are on, the alerts service is sent the use-by dates, the phone's notification address, its time zone, and the alert settings. Never names, photos, or notes.
 
 - Entries: `localStorage` key `vpt.v2`, a JSON array.
 - Container type names: `localStorage` key `vpt.types`, a map from type key to a name such as "Bag".
+- Alerts: `localStorage` key `vpt.alerts` (`on`, `id`, `lead`, `slot`, `upcoming`, `past`). The `id` is a random string that stands for this phone at the service. A copy of the sealed items for the offline worker lives in the browser cache `vpt-data`; `sw.js` must not delete it when clearing old caches.
 - Settings: `localStorage` keys `vpt.theme` (`light` or `dark`; absent means match the phone), `vpt.splash` (`0` turns the opening screen off), and `vpt.lastLoc` (the last location chosen).
 - For the length of a visit only (`sessionStorage`): `vpt.onSplash` marks that the opening screen is showing, and `vpt.draft` holds a half-filled form across a refresh. The current screen is kept in `history.state`.
 - Photos: IndexedDB database `vpt`, store `photos`, JPEG blobs at 960 by 720 (4:3), keyed by photo id.
@@ -27,6 +28,13 @@ Everything stays on the phone. There is no server.
 Entry fields: `id`, `name`, `amount`, `notes`, `location`, `packed`, `useBy` (dates as `YYYY-MM-DD`), `photo`, `code`, `size`, `tp`, `qr`, `status` (`active` or `used`), `usedOn`, `modified`, `source`.
 
 Never change these keys or field names without writing a migration. Peter's real data is in them.
+
+## Alerts
+
+- `alerts/` is a Cloudflare Worker, deployed by Cloudflare from that folder on every change to `main`. It keeps each phone's dates and notification address, and once an hour nudges the phones whose morning (8) or evening (18) it is and that have something due. Its signing key is made by the service and never appears in this repository.
+- The nudge is empty. `sw.js` receives it and writes the notification with `alerts.js`, from the copy of the items in the `vpt-data` cache.
+- `ALERTS_URL` in `index.html` is the service's address. While it is empty the app does not offer alerts.
+- If the rules for when to alert change, change them in both `alerts/src/index.js` (`shouldAlert`, which decides whether to nudge) and `alerts.js` (`compose`, which decides what to say).
 
 ## Zwilling QR codes
 
@@ -52,10 +60,12 @@ Two link formats carry the same three values:
 sh tests/run.sh        # needs Python 3 and Playwright for Python
 ```
 
-This starts a local server and runs both test files in a phone-sized browser:
+This starts a local server and runs the test files in a phone-sized browser:
 
 - `tests/logic_test.py` checks the date, code, and import logic directly, through a hook that only exists when the address ends in `?test=1`.
 - `tests/smoke_test.py` walks through the main flows: splash, settings, theme, import (JSON and CSV), scanning by typed code, swipes, undo, move, add, history, renaming a type, backup, dark mode, and reduced motion.
+- `tests/alerts_test.py` loads the alerts service in the browser with stand-in storage and a stand-in push service.
+- `tests/alerts_app_test.py` covers the alert wording, the Alerts screens, exactly what is sent to the service, and a real nudge delivered to the offline worker. That last part needs the full Chromium (`channel="chromium"`), which `playwright install chromium` provides.
 - `tests/fixtures.py` builds made-up sample data with dates relative to today, so the tests do not go stale.
 
 The same tests run automatically on every pull request and on `main` (`.github/workflows/test.yml`).
@@ -67,7 +77,7 @@ Rules for every change:
 3. Run the tests again before opening the pull request, and say in it how many checks passed.
 4. Do not merge or ask for a merge while the automatic check is red.
 
-The tests cannot cover the live camera, taking photos, the light, installing, or how gestures feel under a finger. Those need a real Android phone; say so in the pull request when a change touches them.
+The tests cannot cover the live camera, taking photos, the light, installing, a notification arriving on a real phone, or how gestures feel under a finger. Those need a real Android phone; say so in the pull request when a change touches them.
 
 ## Working with Peter
 
