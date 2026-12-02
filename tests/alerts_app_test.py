@@ -56,6 +56,7 @@ with sync_playwright() as p:
     check("wording: used-up items are left out", compose([e("Gone", "Fridge", "", "2026-12-03", "used")], P, day, 4)[0][0], "vpt-check")
     check("dates: only sealed items, no repeats, in order", pg.evaluate("e => VPTAlerts.dates(e)", ITEMS + [item(6, "Twin", "Fridge", "", d(0))]), sorted({d(0), d(2), d(90), d(-150)}))
     check("alerts: not offered until the service has an address", pg.evaluate("window.__vpt.alertPrefs().on") or False, False)
+    check("alerts: the app points at the live service", __import__("re").search(r'var ALERTS_URL="([^"]*)"', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "index.html")).read()).group(1), "https://vacuum-pack-alerts.norules.workers.dev")
     browser.close()
 
 # ---- the screens and what is sent ----
@@ -82,7 +83,7 @@ def service(route):
 INIT = """
 localStorage.setItem('vpt.splash', '0');
 if (!localStorage.getItem('vpt.v2')) localStorage.setItem('vpt.v2', %s);
-if (%s) localStorage.setItem('vpt.alertsUrl', '%s');
+localStorage.setItem('vpt.alertsUrl', %s ? '%s' : 'none');
 window.__vptPush = { sub: null, get() { return this.sub; }, subscribe(key) { window.__key = key;
   this.sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/test-phone', unsubscribe() { window.__unsub = true; return Promise.resolve(true); } }; return Promise.resolve(this.sub); } };
 """
