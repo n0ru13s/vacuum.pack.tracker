@@ -34,8 +34,8 @@ These could not be tested without a real device.
 
 - [x] Design the alert screens and wording.
 - [x] Build the alerts service (`alerts/`) and the app side. (0.6.0)
-- [ ] Peter: create a free Cloudflare account and connect it to this repository, folder `alerts`.
-- [ ] Put the service's address in the app (`ALERTS_URL` in `index.html`) so the Alerts row appears.
+- [x] Peter: create a free Cloudflare account and connect it to this repository, folder `alerts`. The Worker is `vacuum-pack-alerts`.
+- [x] Put the service's address in the app (`ALERTS_URL` in `index.html`) so the Alerts row appears. (0.6.1)
 - [ ] Try it on the phone: turn on, send a test alert, and live with it for a couple of weeks.
 
 ## Ideas, not committed

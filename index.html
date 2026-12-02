@@ -270,7 +270,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.6.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.6.1", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -538,8 +538,8 @@ function vSettings(){
 }
 /* ---------- alerts ---------- */
 // The alerts service's address. Empty means alerts are not offered. With ?test=1 the tests may point it elsewhere.
-var ALERTS_URL="",AKEY="vpt.alerts",TESTING=/[?&]test=1(&|$)/.test(location.search);
-function alertsUrl(){try{if(TESTING){var u=localStorage.getItem("vpt.alertsUrl");if(u)return u;}}catch(e){}return ALERTS_URL;}
+var ALERTS_URL="https://vacuum-pack-alerts.norules.workers.dev",AKEY="vpt.alerts",TESTING=/[?&]test=1(&|$)/.test(location.search);
+function alertsUrl(){try{if(TESTING){var u=localStorage.getItem("vpt.alertsUrl");if(u)return u==="none"?"":u;}}catch(e){}return ALERTS_URL;}
 function alertPrefs(){var d={on:false,id:"",lead:3,slot:"am",upcoming:true,past:true};try{var s=JSON.parse(localStorage.getItem(AKEY)||"null");if(s)for(var k in d)if(k in s)d[k]=s[k];}catch(e){}return d;}
 function setAlertPrefs(p){try{localStorage.setItem(AKEY,JSON.stringify(p));}catch(e){}}
 function fakePush(){return TESTING&&window.__vptPush?window.__vptPush:null;}

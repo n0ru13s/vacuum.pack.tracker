@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1 (2026-12-01)
+
+- Alerts are switched on: the app now knows the alerts service's address, so Settings shows the Alerts row.
+
 ## 0.6.0 (2026-12-01)
 
 - Alerts: a notification before something goes past its date, and a reminder each Monday for anything already past. Choose how far ahead (on the day, 3 days, 1 week) and morning or evening, and send a test alert to check it works.

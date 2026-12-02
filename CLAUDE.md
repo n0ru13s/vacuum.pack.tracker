@@ -33,7 +33,7 @@ Never change these keys or field names without writing a migration. Peter's real
 
 - `alerts/` is a Cloudflare Worker, deployed by Cloudflare from that folder on every change to `main`. It keeps each phone's dates and notification address, and once an hour nudges the phones whose morning (8) or evening (18) it is and that have something due. Its signing key is made by the service and never appears in this repository.
 - The nudge is empty. `sw.js` receives it and writes the notification with `alerts.js`, from the copy of the items in the `vpt-data` cache.
-- `ALERTS_URL` in `index.html` is the service's address. While it is empty the app does not offer alerts.
+- `ALERTS_URL` in `index.html` is the service's address, `https://vacuum-pack-alerts.norules.workers.dev`. While it is empty the app does not offer alerts. The Worker's name in Cloudflare must stay `vacuum-pack-alerts`, matching `name` in `alerts/wrangler.jsonc`, or its builds fail.
 - If the rules for when to alert change, change them in both `alerts/src/index.js` (`shouldAlert`, which decides whether to nudge) and `alerts.js` (`compose`, which decides what to say).
 
 ## Zwilling QR codes
