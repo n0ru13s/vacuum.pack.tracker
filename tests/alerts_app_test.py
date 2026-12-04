@@ -84,8 +84,10 @@ INIT = """
 localStorage.setItem('vpt.splash', '0');
 if (!localStorage.getItem('vpt.v2')) localStorage.setItem('vpt.v2', %s);
 localStorage.setItem('vpt.alertsUrl', %s ? '%s' : 'none');
-window.__vptPush = { sub: null, get() { return this.sub; }, subscribe(key) { window.__key = key;
-  this.sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/test-phone', unsubscribe() { window.__unsub = true; return Promise.resolve(true); } }; return Promise.resolve(this.sub); } };
+// A stand-in for the phone's push system. Like the real one, it keeps its address across reloads.
+window.__vptPush = { get sub() { return sessionStorage.getItem('fakeSub') ? { endpoint: sessionStorage.getItem('fakeSub'), unsubscribe() { sessionStorage.removeItem('fakeSub'); window.__unsub = true; return Promise.resolve(true); } } : null; },
+  set sub(v) { if (v) sessionStorage.setItem('fakeSub', v.endpoint); else sessionStorage.removeItem('fakeSub'); },
+  get() { return this.sub; }, subscribe(key) { window.__key = key; this.sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/test-phone' }; return Promise.resolve(this.sub); } };
 """
 
 with sync_playwright() as p:
@@ -178,6 +180,19 @@ with sync_playwright() as p:
     check("test alert: asked for", [c[:2] for c in calls if c[0] == "POST"], [["POST", "phone"]])
     check("test alert: the phone copy is told to expect it", pg.evaluate("caches.open('vpt-data').then(c => c.match('alerts-data')).then(r => r.json()).then(d => d.testUntil > Date.now())"), True)
     check("test alert: confirmation", pg.locator("#toast").inner_text().strip(), "Test alert sent. It should arrive in a few seconds.")
+
+    # The phone loses its notification address, as after an app update. Opening the app signs it up again, without asking.
+    calls.clear()
+    pg.evaluate("window.__vptPush.sub = null; window.__key = null")
+    pg.reload()
+    pg.wait_for_timeout(900)
+    puts = [c for c in calls if c[0] == "PUT"]
+    check("recovery: a lost address is replaced on opening", [pg.evaluate("window.__key"), len(puts) >= 1, puts[-1][2]["endpoint"] if puts else None], ["B" + "A" * 86, True, "https://fcm.googleapis.com/fcm/send/test-phone"])
+    calls.clear()
+    pg.reload()
+    pg.wait_for_timeout(900)
+    check("recovery: with an address, opening re-sends without subscribing again", [[c[1] for c in calls if c[0] == "GET"], len([c for c in calls if c[0] == "PUT"]) >= 1], [[], True])
+    check("recovery: a refresh stays on the Alerts screen", pg.locator("h1").first.inner_text(), "Alerts")
 
     # Turning off removes everything.
     calls.clear()

@@ -270,7 +270,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.6.1", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.6.2", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -555,17 +555,22 @@ function pushSub(){var f=fakePush();if(f)return Promise.resolve(f.get());return 
 // What the service is sent: dates, where to send the nudge, and the settings. Nothing else.
 function alertsBody(sub){var p=alertPrefs(),tz="UTC";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";}catch(e){}
   return {endpoint:sub.endpoint,dates:VPTAlerts.dates(list()),lead:p.lead,slot:p.slot,tz:tz,upcoming:p.upcoming,past:p.past};}
+// Gets this phone's notification address from the service's key. Used when turning alerts on, and again whenever the phone has lost it.
+function subscribe(){return fetch(alertsUrl()+"/key").then(function(r){if(!r.ok)throw "service";return r.json();},function(){throw "service";})
+  .then(function(j){var f=fakePush();if(f)return f.subscribe(j.key);
+    return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64(j.key)});}).catch(function(){throw "blocked";});});}
+function granted(){return !!fakePush()||(window.Notification&&Notification.permission==="granted");}
+// Sends the dates and settings. If the phone has lost its notification address (after an app update or reinstall), it gets a new one first,
+// without asking, as long as notifications are still allowed. The service's copy is replaced either way, so a record it dropped comes back.
 function alertsSync(){var p=alertPrefs();if(!p.on||!alertsCan())return Promise.resolve(false);
-  return Promise.all([mirrorAlerts(),pushSub()]).then(function(a){if(!a[1])return false;
+  return Promise.all([mirrorAlerts(),pushSub()]).then(function(a){return a[1]||(granted()?subscribe():null);}).then(function(sub){return [null,sub];}).then(function(a){if(!a[1])return false;
     return fetch(alertsUrl()+"/phone/"+p.id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(alertsBody(a[1]))}).then(function(r){return r.ok;});}).catch(function(){return false;});}
 var syncT=0;
 function alertsSoon(){clearTimeout(syncT);if(alertPrefs().on)syncT=setTimeout(alertsSync,TESTING?50:4000);}
 function alertsOn(){
   var ask=fakePush()?Promise.resolve("granted"):Notification.requestPermission();
   return Promise.resolve(ask).then(function(perm){if(perm!=="granted")throw "blocked";
-      return fetch(alertsUrl()+"/key").then(function(r){if(!r.ok)throw "service";return r.json();},function(){throw "service";});})
-    .then(function(j){var f=fakePush();if(f)return f.subscribe(j.key);
-      return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64(j.key)});}).catch(function(){throw "blocked";});})
+      return subscribe();})
     .then(function(){var p=alertPrefs();p.on=true;if(!p.id)p.id=newId();setAlertPrefs(p);return alertsSync();})
     .then(function(ok){if(!ok){var p=alertPrefs();p.on=false;setAlertPrefs(p);throw "service";}});
 }
