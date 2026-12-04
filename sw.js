@@ -1,6 +1,6 @@
 // Alert wording, shared with the page.
 importScripts("alerts.js");
-const CACHE = "vpt-v15";
+const CACHE = "vpt-v16";
 const SHELL = ["./", "index.html", "vendor/jsqr.js", "manifest.webmanifest", "icons/valve-192.png", "icons/valve-512.png", "icons/valve-badge.png", "alerts.js"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -52,7 +52,7 @@ self.addEventListener("push", (e) => {
     } else {
       notes = VPTAlerts.compose(d ? d.entries : [], d ? d.prefs : {}, VPTAlerts.today(now), now.getDay());
     }
-    for (const n of notes) await self.registration.showNotification(n.title, { body: n.body, tag: n.tag, icon: "icons/valve-192.png", badge: "icons/valve-badge.png" });
+    for (const n of notes) await self.registration.showNotification(n.title, { body: n.body, tag: n.tag, badge: "icons/valve-badge.png" });
   })());
 });
 // Tapping an alert opens the app, or brings it forward if it is already open.
