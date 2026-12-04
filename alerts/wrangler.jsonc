@@ -5,6 +5,8 @@
   "compatibility_date": "2026-11-01",
   // Storage is created by Cloudflare on the first deploy.
   "kv_namespaces": [{ "binding": "STORE" }],
+  // Keep Cloudflare's own logs of each run, viewable under the Worker's Observability tab.
+  "observability": { "enabled": true },
   // Runs at the top of every hour. Each phone is nudged in its own morning or evening.
   "triggers": { "crons": ["0 * * * *"] },
   "vars": {

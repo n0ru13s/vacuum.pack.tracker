@@ -22,8 +22,14 @@ export function b64u(buf) {
 const enc = (s) => new TextEncoder().encode(s);
 
 // The date, hour, and weekday (0 is Sunday) in a time zone at a moment.
+// Formatters are slow to make, and a free run has 10 ms of computing time, so each zone's is made once and kept.
+const FMT = new Map();
+function fmt(tz) {
+  if (!FMT.has(tz)) FMT.set(tz, new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23", weekday: "short" }));
+  return FMT.get(tz);
+}
 export function localParts(tz, now) {
-  const f = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23", weekday: "short" });
+  const f = fmt(tz);
   const p = {};
   for (const x of f.formatToParts(now)) p[x.type] = x.value;
   return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) % 24, weekday: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday) };
@@ -44,7 +50,7 @@ export function shouldAlert(rec, today, weekday) {
   return (rec.upcoming && coming) || (rec.past && past && weekday === 1);
 }
 export function validTz(tz) {
-  try { new Intl.DateTimeFormat("en-CA", { timeZone: tz }); return typeof tz === "string" && tz.length < 64; } catch (e) { return false; }
+  try { return typeof tz === "string" && tz.length < 64 && !!fmt(tz); } catch (e) { return false; }
 }
 // Checks what a phone sent and keeps only what the service needs.
 export function clean(b) {
@@ -88,6 +94,8 @@ export default {
     const url = new URL(request.url), origin = request.headers.get("Origin");
     const allowed = String(env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
     if (url.pathname === "/" && request.method === "GET") return reply(200, { service: "vacuum-pack-alerts" }, null);
+    // The last two days of hourly runs, as counts only, so a missed alert can be traced without Cloudflare's logs.
+    if (url.pathname === "/status" && request.method === "GET") return reply(200, { now: new Date().toISOString(), runs: (await env.STORE.get("runs", "json")) || [] }, null);
     if (!origin || !allowed.includes(origin)) return reply(403, { error: "This address is not allowed to use the service." }, null);
     if (request.method === "OPTIONS") return reply(204, null, origin);
 
@@ -106,6 +114,12 @@ export default {
       return reply(status >= 200 && status < 300 ? 200 : 502, { sent: status >= 200 && status < 300, status }, origin);
     }
     if (request.method === "DELETE") { await env.STORE.delete(key); return reply(200, { removed: true }, origin); }
+    // What the service holds for this phone, without the notification address.
+    if (request.method === "GET") {
+      const rec = await env.STORE.get(key, "json");
+      if (!rec) return reply(200, { found: false }, origin);
+      return reply(200, { found: true, dates: rec.dates, lead: rec.lead, slot: rec.slot, tz: rec.tz, upcoming: rec.upcoming, past: rec.past, last: rec.last || null }, origin);
+    }
     if (request.method === "PUT") {
       const text = await request.text();
       if (text.length > MAX_BODY) return reply(413, { error: "Too much data." }, origin);
@@ -113,6 +127,8 @@ export default {
       try { body = JSON.parse(text); } catch (e) { return reply(400, { error: "That could not be read." }, origin); }
       const rec = clean(body);
       if (!rec) return reply(400, { error: "That could not be read." }, origin);
+      const old = await env.STORE.get(key, "json");
+      if (old && old.last) rec.last = old.last;
       await env.STORE.put(key, JSON.stringify(rec), { metadata: { tz: rec.tz, slot: rec.slot } });
       return reply(200, { saved: true, dates: rec.dates.length }, origin);
     }
@@ -122,29 +138,47 @@ export default {
   // Hourly. The list carries each phone's time zone and slot, so only phones whose hour it is get read.
   async scheduled(event, env) {
     const now = new Date(event && event.scheduledTime ? event.scheduledTime : Date.now());
-    const due = [];
-    let cursor;
-    do {
-      const page = await env.STORE.list({ prefix: "p:", cursor });
-      for (const k of page.keys) {
-        const md = k.metadata;
-        if (!md || !validTz(md.tz)) continue;
-        const lp = localParts(md.tz, now);
-        if (lp.hour === SLOT_HOUR[md.slot]) due.push({ name: k.name, lp });
+    const out = { at: now.toISOString(), phones: 0, checked: 0, sent: 0, statuses: [], skipped: 0 };
+    try {
+      const due = [];
+      let cursor;
+      do {
+        const page = await env.STORE.list({ prefix: "p:", cursor });
+        for (const k of page.keys) {
+          out.phones++;
+          const md = k.metadata;
+          if (!md || !validTz(md.tz)) continue;
+          const lp = localParts(md.tz, now);
+          if (lp.hour === SLOT_HOUR[md.slot]) due.push({ name: k.name, lp });
+        }
+        cursor = page.list_complete ? null : page.cursor;
+      } while (cursor);
+      out.checked = due.length;
+      out.skipped = Math.max(0, due.length - MAX_PER_RUN);
+      let sg = null;
+      for (const d of due.slice(0, MAX_PER_RUN)) {
+        const rec = await env.STORE.get(d.name, "json");
+        if (!rec || !shouldAlert(rec, d.lp.date, d.lp.weekday)) continue;
+        sg = sg || await signer(env);
+        const status = await nudge(env, rec.endpoint, sg);
+        out.statuses.push(status);
+        if (status === 404 || status === 410) await env.STORE.delete(d.name);
+        else {
+          if (status >= 200 && status < 300) out.sent++;
+          rec.last = { at: out.at, status };
+          await env.STORE.put(d.name, JSON.stringify(rec), { metadata: { tz: rec.tz, slot: rec.slot } });
+        }
       }
-      cursor = page.list_complete ? null : page.cursor;
-    } while (cursor);
-    const out = { checked: due.length, sent: 0, skipped: Math.max(0, due.length - MAX_PER_RUN) };
-    let sg = null;
-    for (const d of due.slice(0, MAX_PER_RUN)) {
-      const rec = await env.STORE.get(d.name, "json");
-      if (!rec || !shouldAlert(rec, d.lp.date, d.lp.weekday)) continue;
-      sg = sg || await signer(env);
-      const status = await nudge(env, rec.endpoint, sg);
-      if (status === 404 || status === 410) await env.STORE.delete(d.name);
-      else if (status >= 200 && status < 300) out.sent++;
+    } catch (e) {
+      out.error = String(e && e.message || e).slice(0, 200);
     }
-    if (out.skipped) console.log("More phones were due than one run can handle: " + out.skipped + " left for a later change.");
+    console.log(JSON.stringify(out));
+    // Keep the last 48 runs. One write an hour is well inside the free plan.
+    try {
+      const runs = (await env.STORE.get("runs", "json")) || [];
+      runs.unshift(out);
+      await env.STORE.put("runs", JSON.stringify(runs.slice(0, 48)));
+    } catch (e) {}
     return out;
   },
 };
