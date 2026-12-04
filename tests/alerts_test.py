@@ -88,6 +88,12 @@ async () => {
 
   // The hourly run: only the morning phone, and only because something enters its lead time.
   out.run = await svc.scheduled({ scheduledTime: T.getTime() }, env);
+  out.runLogged = (await call('GET', '/status', null, null)).j.runs[0];
+  out.phoneView = (await call('GET', '/phone/' + A)).j;
+  out.phoneViewNoOrigin = (await call('GET', '/phone/' + A, null, null)).s;
+  out.unknownPhone = (await call('GET', '/phone/' + 'Q'.repeat(24))).j;
+  await call('PUT', '/phone/' + A, good);
+  out.lastKeptOnUpdate = !!(await call('GET', '/phone/' + A)).j.last;
   out.sentTo = sent.map(s => s.u);
   const auth = sent[0].o.headers.Authorization, jwt = auth.match(/t=([^,]+)/)[1], pub = auth.match(/k=(.+)$/)[1];
   const un = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -102,6 +108,8 @@ async () => {
   // An hour later nobody is due; ten hours later it is the evening phone's turn.
   sent.length = 0;
   out.runNextHour = (await svc.scheduled({ scheduledTime: T.getTime() + 3600000 }, env)).sent;
+  const badEnv = Object.assign({}, env, { STORE: Object.assign({}, STORE, { list: async () => { throw new Error('storage down'); } }) });
+  out.failedRun = await svc.scheduled({ scheduledTime: T.getTime() }, badEnv);
   out.runEvening = (await svc.scheduled({ scheduledTime: T.getTime() + 10 * 3600000 }, env)).sent;
   out.eveningTo = sent.map(s => s.u);
 
@@ -114,7 +122,8 @@ async () => {
   out.goneRemoved = !store.has('p:' + A);
   status = 201;
   out.del = (await call('DELETE', '/phone/' + B)).j;
-  out.left = [...store.keys()].sort();
+  out.left = [...store.keys()].filter(k => k !== 'runs').sort();
+  out.runsKept = (await call('GET', '/status', null, null)).j.runs.length;
   return out;
 }
 """
@@ -151,7 +160,13 @@ check("phone: a short id is refused", o["badId"], 404)
 check("phone: sign-up is saved", [o["put"]["s"], o["put"]["j"]], [200, {"saved": True, "dates": 2}])
 check("phone: a bad update is refused", o["putBad"], 400)
 check("phone: zone and slot ride on the list", o["meta"], {"tz": "America/Toronto", "slot": "am"})
-check("run: one phone checked, one nudged", o["run"], {"checked": 1, "sent": 1, "skipped": 0})
+check("run: one phone checked, one nudged", [o["run"]["phones"], o["run"]["checked"], o["run"]["sent"], o["run"]["statuses"], o["run"]["skipped"], "error" in o["run"]], [2, 1, 1, [201], 0, False])
+check("status: the run is recorded, as counts only", [o["runLogged"]["sent"], "endpoint" in str(o["runLogged"]), "dates" in o["runLogged"]], [1, False, False])
+check("phone view: shows what is held, not the notification address", [o["phoneView"]["found"], o["phoneView"]["dates"], o["phoneView"]["last"]["status"], "endpoint" in o["phoneView"]], [True, ["2026-12-04", "2026-12-20"], 201, False])
+check("phone view: refused without the app's address", o["phoneViewNoOrigin"], 403)
+check("phone view: an unknown phone", o["unknownPhone"], {"found": False})
+check("phone: the last nudge survives a settings update", o["lastKeptOnUpdate"], True)
+check("run: a failure is caught and recorded", [o["failedRun"]["sent"], o["failedRun"]["error"]], [0, "storage down"])
 check("run: it was the morning phone", o["sentTo"], ["https://fcm.googleapis.com/fcm/send/abc123"])
 check("nudge: the signature verifies", o["sigOk"], True)
 check("nudge: says who it is for and who sent it", o["claims"], {"aud": "https://fcm.googleapis.com", "sub": "https://app.example/", "expAhead": True})
@@ -163,5 +178,11 @@ check("test alert: sent", [o["test"]["s"], o["test"]["j"]], [200, {"sent": True,
 check("test alert: unknown phone", o["testUnknown"], 404)
 check("gone: reported, and the phone is forgotten", [o["gone"]["s"], o["goneRemoved"]], [502, True])
 check("off: the record is removed", [o["del"], o["left"]], [{"removed": True}, ["vapid"]])
+check("status: every run is kept, up to 48", o["runsKept"], 4)
 
+
+import re as _re
+_conf = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "alerts", "wrangler.jsonc")).read()
+check("settings: logs are kept", '"observability": { "enabled": true }' in _conf, True)
+check("settings: the name matches the Worker on Cloudflare", _re.search(r'"name":\s*"([^"]+)"', _conf).group(1), "vacuum-pack-alerts")
 sys.exit(1 if fails else 0)

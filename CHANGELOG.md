@@ -1,5 +1,12 @@
 # Changelog
 
+## Alerts service (2026-12-03)
+
+- The service now records each hourly run (how many phones, how many were due, how many nudged, and any error) and shows the last two days at `/status`, as counts only. It also keeps Cloudflare's own logs.
+- It notes the last nudge sent to each phone.
+- Time-zone work is done once per zone and kept, to stay inside the free plan's 10 ms of computing time per run.
+- The app is unchanged.
+
 ## 0.6.1 (2026-12-01)
 
 - Alerts are switched on: the app now knows the alerts service's address, so Settings shows the Alerts row.

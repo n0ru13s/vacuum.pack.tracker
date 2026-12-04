@@ -17,3 +17,8 @@ One run can nudge about 22 phones, because each needs two calls and a free run a
 ## Tests
 
 `tests/alerts_test.py` loads this file in a browser with stand-in storage and a stand-in push service. Run everything with `sh tests/run.sh`.
+
+## Checking on it
+
+- `GET /status` lists the last 48 hourly runs: when, how many phones, how many were due, how many were nudged, the push service's answers, and any error. No dates or addresses.
+- Cloudflare's own logs are under the Worker's Observability tab.
