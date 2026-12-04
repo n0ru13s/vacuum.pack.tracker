@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.3 (2026-12-04)
+
+- Simpler notifications. One icon instead of two. The title says how many and when ("3 things to use today"), and the names are listed below it, one per line, so long names are never cut from the title. Things due on a later day are one line at the end ("1 more by Sunday"), rather than "the first is due…", which was wrong when everything was due the same day.
+
 ## 0.6.2 (2026-12-03)
 
 - Fixed: alerts could stop without the app noticing. When the phone lost its notification address, for example after Chrome updated the installed app, the alerts service dropped the phone, and the app kept showing alerts as on. Each time the app opens, it now gets a new address if needed (without asking again) and signs up with the service afresh.

@@ -35,21 +35,28 @@ with sync_playwright() as p:
     def e(name, loc, code, use_by, status="active"):
         return {"name": name, "location": loc, "code": code, "useBy": use_by, "status": status}
     P = {"lead": 3, "upcoming": True, "past": True}
+    # Titles say how many and when; names go one per line in the body, never in the title.
     check("wording: one thing coming up", compose([e("Detour - Bottle Neck", "Cupboard", "4I8X", "2026-12-06")], P, day, 4),
-          [["vpt-coming", "Use Detour - Bottle Neck by Sunday", "Cupboard · code 4I8X"]])
-    check("wording: due tomorrow", compose([e("Cheddar", "Fridge", "CPMN", "2026-12-04")], P, day, 4)[0][1], "Use Cheddar by tomorrow")
-    check("wording: on the day, no code", compose([e("Smoked salmon", "Fridge", "", "2026-12-03")], P, day, 4),
-          [["vpt-coming", "Use Smoked salmon today", "Fridge · no code"]])
+          [["vpt-coming", "1 thing to use by Sunday", "Detour - Bottle Neck"]])
+    check("wording: due tomorrow", compose([e("Cheddar", "Fridge", "CPMN", "2026-12-04")], P, day, 4)[0][1], "1 thing to use by tomorrow")
+    check("wording: on the day", compose([e("Smoked salmon", "Fridge", "", "2026-12-03")], P, day, 4),
+          [["vpt-coming", "1 thing to use today", "Smoked salmon"]])
+    same = [e("Detour - Bottle Neck", "Cupboard", "", day), e("Detour - Bouncy Castle", "Cupboard", "", day), e("Detour - Punch Buggy", "Cupboard", "", day)]
+    check("wording: several due the same day do not single one out", compose(same, P, day, 4),
+          [["vpt-coming", "3 things to use today", "Detour - Bottle Neck\nDetour - Bouncy Castle\nDetour - Punch Buggy"]])
     three = [e("Detour - Bottle Neck", "Cupboard", "4I8X", "2026-12-06"), e("Cheddar", "Fridge", "CPMN", "2026-12-07"), e("Smoked salmon", "Fridge", "", "2026-12-08")]
-    check("wording: several this week", compose(three, {"lead": 7, "upcoming": True, "past": True}, day, 4),
-          [["vpt-coming", "3 things to use this week", "Detour - Bottle Neck, Cheddar, and Smoked salmon. The first is due Sunday."]])
-    check("wording: several with a shorter lead", compose(three[:2] + [e("Later", "Freezer", "", "2026-12-20")], P, "2026-12-05", 6)[0][1:],
-          ["2 things to use soon", "Detour - Bottle Neck and Cheddar. The first is due tomorrow."])
-    five = [e("A%d" % i, "Fridge", "", "2026-12-03") for i in range(5)]
-    check("wording: a long list is shortened", compose(five, P, day, 4)[0][2], "A0, A1, and 3 more. The first is due today.")
+    check("wording: different days count the soonest, the rest in one line", compose(three, {"lead": 7, "upcoming": True, "past": True}, day, 4),
+          [["vpt-coming", "1 thing to use by Sunday", "Detour - Bottle Neck\n2 more by Tuesday"]])
+    mixed = [e("Detour - Bottle Neck", "Cupboard", "", day), e("Cheddar", "Fridge", "", day), e("Smoked salmon", "Fridge", "", "2026-12-06")]
+    check("wording: two today and one later", compose(mixed, P, day, 4)[0][1:], ["2 things to use today", "Cheddar\nDetour - Bottle Neck\n1 more by Sunday"])
+    check("wording: a week out shows the date, not the same weekday", compose([e("Rice", "Cupboard", "", "2026-12-10")], {"lead": 7, "upcoming": True, "past": True}, day, 4)[0][1], "1 thing to use by Dec 10")
+    longname = "Grandma's slow-cooked beef and barley soup with extra carrots, second batch from the big pot"
+    check("wording: a long name stays whole and out of the title", compose([e(longname, "Freezer", "", day)], P, day, 4)[0][1:], ["1 thing to use today", longname])
+    seven = [e("A%d" % i, "Fridge", "", day) for i in range(7)]
+    check("wording: at most five names, the rest counted", compose(seven, P, day, 4)[0][1:], ["7 things to use today", "A0\nA1\nA2\nA3\nA4\n2 more"])
     old = [e("Balzac's Blend", "Cupboard", "18BW", "2026-06-25")]
-    check("wording: past date on a Monday", compose(old, P, "2026-11-30", 1),
-          [["vpt-past", "Balzac's Blend is 5 months past date", "Cupboard · code 18BW. Use it or mark it used."]])
+    check("wording: past date on a Monday", compose(old, P, "2026-11-30", 1), [["vpt-past", "1 thing is past date", "Balzac's Blend"]])
+    check("wording: several past date", compose(old + [e("Frozen peas", "Freezer", "", "2026-10-01")], P, "2026-11-30", 1)[0][1:], ["2 things are past date", "Balzac's Blend\nFrozen peas"])
     check("wording: past date on other days gives the fallback", compose(old, P, day, 4), [["vpt-check", "Check your vacuum packed items", "Something may be due. Open the app to see."]])
     check("wording: both kinds on a Monday", [n[0] for n in compose(old + [e("Cheddar", "Fridge", "", "2026-11-30")], P, "2026-11-30", 1)], ["vpt-coming", "vpt-past"])
     check("wording: coming up switched off", compose(three, {"lead": 7, "upcoming": False, "past": True}, day, 4)[0][0], "vpt-check")
@@ -225,14 +232,14 @@ with sync_playwright() as p:
         pg.evaluate("navigator.serviceWorker.ready.then(r => r.getNotifications()).then(ns => ns.forEach(n => n.close()))")
         cdp.send("ServiceWorker.deliverPushMessage", {"origin": ORIGIN, "registrationId": regs[0]["registrationId"], "data": ""})
         pg.wait_for_timeout(900)
-        return pg.evaluate("navigator.serviceWorker.ready.then(r => r.getNotifications()).then(ns => ns.map(n => [n.title, n.body]))")
+        return pg.evaluate("navigator.serviceWorker.ready.then(r => r.getNotifications()).then(ns => ns.map(n => [n.title, n.body, n.icon || '']))")
     prefs = {"lead": 3, "upcoming": True, "past": True}
     put({"entries": [{"name": "Smoked salmon", "location": "Fridge", "code": "", "useBy": d(0), "status": "active"}], "prefs": prefs, "testUntil": 0})
-    check("nudge: the offline worker writes the alert from the phone copy", nudge(), [["Use Smoked salmon today", "Fridge · no code"]])
+    check("nudge: the offline worker writes the alert from the phone copy, with one icon only", nudge(), [["1 thing to use today", "Smoked salmon", ""]])
     put({"entries": [], "prefs": prefs, "testUntil": 4102444800000})
-    check("nudge: a test alert", nudge(), [["Test alert", "Alerts are working on this phone."]])
+    check("nudge: a test alert", nudge(), [["Test alert", "Alerts are working on this phone.", ""]])
     check("nudge: the test is used up", pg.evaluate("caches.open('vpt-data').then(c => c.match('alerts-data')).then(r => r.json()).then(d => d.testUntil)"), 0)
-    check("nudge: with nothing to say it still shows something", nudge(), [["Check your vacuum packed items", "Something may be due. Open the app to see."]])
+    check("nudge: with nothing to say it still shows something", nudge(), [["Check your vacuum packed items", "Something may be due. Open the app to see.", ""]])
     pg.evaluate("caches.delete('vpt-data')")
     check("nudge: with no phone copy at all it still shows something", nudge()[0][0], "Check your vacuum packed items")
     browser.close()
