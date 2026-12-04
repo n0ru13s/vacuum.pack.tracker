@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2 (2026-12-03)
+
+- Fixed: alerts could stop without the app noticing. When the phone lost its notification address, for example after Chrome updated the installed app, the alerts service dropped the phone, and the app kept showing alerts as on. Each time the app opens, it now gets a new address if needed (without asking again) and signs up with the service afresh.
+
 ## Alerts service (2026-12-03)
 
 - The service now records each hourly run (how many phones, how many were due, how many nudged, and any error) and shows the last two days at `/status`, as counts only. It also keeps Cloudflare's own logs.
