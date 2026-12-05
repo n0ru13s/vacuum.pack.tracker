@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.6 (2026-12-05)
+
+- The scanner starts at 3x zoom instead of 2x. At 2x, codes still read only some of the time on a Galaxy S25.
+
 ## 0.6.5 (2026-12-05)
 
 - The scanner starts zoomed in 2x, so you can hold the phone farther from the code, where the camera is sharp. Samsung phones in particular ignore the browser's focus requests and blur close up.

@@ -270,7 +270,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.6.5", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.6.6", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -746,11 +746,11 @@ function onCode(info){
 // ("camera2 0" on Android), otherwise the first that faces back. Returns "" when the labels say nothing useful.
 function pickCam(devs){var back=(devs||[]).filter(function(d){return d.kind==="videoinput"&&/back|rear|environment/i.test(d.label||"");});
   var main=back.filter(function(d){return /camera2 0\b/.test(d.label||"");})[0];return main?main.deviceId:back[0]?back[0].deviceId:"";}
-// Keep focusing as the phone moves, and start zoomed in 2x so the code can be held far enough away to be sharp.
+// Keep focusing as the phone moves, and start zoomed in 3x so the code can be held far enough away to be sharp.
 // Many phones (Samsung especially) blur close up in the browser; zoom is the usual way round it.
 function camTune(caps){var a={};caps=caps||{};
   if(caps.focusMode&&caps.focusMode.indexOf("continuous")>=0)a.focusMode="continuous";
-  if(caps.zoom&&caps.zoom.max>=1.5)a.zoom=Math.min(2,caps.zoom.max);
+  if(caps.zoom&&caps.zoom.max>=1.5)a.zoom=Math.min(3,caps.zoom.max);
   return a;}
 function vScan(){
   var video=h("video",{playsinline:true});video.muted=true;var ret=h("div",{class:"reticle","aria-hidden":"true"}),t1=h("b",{text:"Point at the code"}),t2=h("span",{text:"On the label of a bag or the lid of a container"}),
