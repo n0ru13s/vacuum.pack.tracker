@@ -65,6 +65,15 @@ with sync_playwright() as p:
     check("time: 729 days is 23 months", ev("v.dur(729)"), "23 months")
     check("time: 730 days is 2 years", ev("v.dur(730)"), "2 years")
     check("time: past dates use the same units", ev("v.dur(-110)"), "3 months")
+    # Counted on the calendar when the dates are known, the same way a use-by date is set (bug: 3 months showed as 2)
+    check("time: 3 months set on Dec 5 shows 3 months", ev("v.dur(90,'2026-12-05','2027-03-05')"), "3 months")
+    check("time: the day before is still 2 months", ev("v.dur(89,'2026-12-05','2027-03-04')"), "2 months")
+    check("time: 3 months set on Nov 30 ends Feb 28 and is 3 months", ev("v.dur(90,'2026-11-30','2027-02-28')"), "3 months")
+    check("time: 6 months over the summer", ev("v.dur(184,'2026-06-01','2026-12-02')"), "6 months")
+    check("time: past dates on the calendar too", ev("v.dur(-90,'2027-03-05','2026-12-05')"), "3 months")
+    check("time: 2 years on the calendar", ev("v.dur(731,'2026-12-05','2028-12-05')"), "2 years")
+    check("time: just under 2 months on the calendar still says 2 months", ev("v.dur(61,'2026-12-31','2027-03-02')"), "2 months")
+    check("time: every months stop matches its label", ev("[2,3,4,5,6,7,8,9,10,11,12].every(function(m){var k=v.STOPS.findIndex(function(t){return t.u==='m'&&t.n===m;});var u=v.addStop('2026-12-05',k);return v.dur(Math.round((new Date(u)-new Date('2026-12-05'))/864e5),'2026-12-05',u)===m+' months';})"), True)
     # The share code on the opening screen must read as the app's address.
     pg.add_script_tag(path="vendor/jsqr.js")
     read = pg.evaluate("""() => { const m = window.__vpt.eggMatrix(), n = m.length, s = 8, pad = 32, W = n * s + pad * 2;

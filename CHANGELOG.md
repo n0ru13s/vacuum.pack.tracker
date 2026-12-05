@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.8 (2026-12-05)
+
+- Fixed: an item set to keep for 3 months showed "2 months" left. Months are now counted on the calendar, the same way the use-by date is set.
+
 ## 0.6.7 (2026-12-05)
 
 - The scanner now opens the camera the way Scanbot's online scanner does, which focuses well on a Galaxy S25 where ours blurred. The first time, it looks at every camera and picks the back one with a light and the most pixels (the main camera). It asks for a full HD picture that Chrome does not crop or scale, and sets no focus or zoom. The 3x zoom from 0.6.6 is gone.

@@ -270,7 +270,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.6.7", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.6.8", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -387,9 +387,16 @@ function parseQR(text){var t=String(text||"").trim(),g=function(k){var m=t.match
 function left(e){return diff(e.useBy,today());}
 function kept(e){return Math.max(0,diff(e.usedOn||e.useBy,e.packed));}
 // A length of time in the largest unit that fits: days up to 13, weeks up to 8, months up to 23, then years. Rounded down, so it never overstates.
-function parts(n){n=Math.abs(n);if(n<14)return [n,n===1?"day":"days"];if(n<61)return [Math.floor(n/7),"weeks"];if(n<730)return [Math.floor(n/30.4375),"months"];return [Math.floor(n/365),"years"];}
-function dur(n){var p=parts(n);return p[0]+" "+p[1];}
-function early(e){var d=diff(e.useBy,e.usedOn||e.useBy);return d>0?dur(d)+" early":d<0?dur(-d)+" late":"on the day";}
+// Whole calendar months from a to b (a first), the same way a use-by date is set: Dec 5 to Mar 5 is 3 months.
+// Use-by dates set from the 31st land on the last day of a shorter month, so that counts as a full month too.
+function calMonths(a,b){var x=parse(a),y=parse(b),m=(y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth();
+  if(y.getDate()<x.getDate()&&y.getDate()!==new Date(y.getFullYear(),y.getMonth()+1,0).getDate())m--;return m;}
+// Time in days, weeks, months, or years, rounded down. Given the two dates, months and years are counted on the calendar.
+function parts(n,d1,d2){n=Math.abs(n);if(n<14)return [n,n===1?"day":"days"];if(n<61)return [Math.floor(n/7),"weeks"];
+  var m=d1&&d2?calMonths(d1<d2?d1:d2,d1<d2?d2:d1):Math.floor(n/30.4375);
+  if(n<730)return [Math.max(2,m),"months"];return [Math.floor((d1&&d2?m:n*12/365)/12),"years"];}
+function dur(n,d1,d2){var p=parts(n,d1,d2);return p[0]+" "+p[1];}
+function early(e){var u=e.usedOn||e.useBy,d=diff(e.useBy,u);return d>0?dur(d,u,e.useBy)+" early":d<0?dur(-d,u,e.useBy)+" late":"on the day";}
 function thumb(e,cls){var u=e.photo&&photoURL[e.photo];
   if(u)return h("img",{class:cls,src:u,alt:""});
   return h("span",{class:cls+" none","aria-hidden":"true",text:(e.name||"?").trim().charAt(0).toUpperCase()||"?"});}
@@ -417,10 +424,10 @@ function attachSwipe(wrap,btn,e){
 }
 function row(e,o){o=o||{};var n=left(e),sub=[],cnt,p;
   if(o.loc&&e.location)sub.push(e.location); if(e.amount)sub.push(e.amount);
-  if(o.used){sub=[(e.usedOn?"Used "+nice(e.usedOn):"Used")+" · "+early(e)];p=parts(kept(e));cnt=h("span",{class:"cnt"},h("b",{text:String(p[0])}),h("span",{text:p[1]+" kept"}));}
-  else if(n<0){p=parts(n);cnt=h("span",{class:"cnt red"},h("b",{text:String(p[0])}),h("span",{text:p[1]}),h("span",{class:"vh",text:" past date"}));}
+  if(o.used){sub=[(e.usedOn?"Used "+nice(e.usedOn):"Used")+" · "+early(e)];p=parts(kept(e),e.packed,e.usedOn||e.useBy);cnt=h("span",{class:"cnt"},h("b",{text:String(p[0])}),h("span",{text:p[1]+" kept"}));}
+  else if(n<0){p=parts(n,e.useBy,today());cnt=h("span",{class:"cnt red"},h("b",{text:String(p[0])}),h("span",{text:p[1]}),h("span",{class:"vh",text:" past date"}));}
   else if(n===0)cnt=h("span",{class:"cnt"},h("b",{text:"0"}),h("span",{text:"today"}));
-  else{p=parts(n);cnt=h("span",{class:"cnt"},h("b",{text:String(p[0])}),h("span",{text:p[1]}));}
+  else{p=parts(n,today(),e.useBy);cnt=h("span",{class:"cnt"},h("b",{text:String(p[0])}),h("span",{text:p[1]}));}
   var btn=h("button",{class:"row",type:"button"},h("span",{class:"rc"+(o.last?" last":"")},
     thumb(e,"thumb"),h("span",{class:"txt"},h("span",{class:"nm",text:e.name||"Untitled"}),sub.length?h("span",{class:"sub",text:sub.join(" · ")}):null),
     o.used?null:h("span",{class:"tagc"},e.code?h("span",{class:"tag",text:e.code}):null),cnt));
@@ -482,11 +489,11 @@ function vItem(st){
     :used?null:h("button",{class:"photo none",type:"button",on:{click:function(){takePhoto(function(id){upd(e.id,{photo:id});show(cur);});}}},svg(I.cam,{s:28,w:1.8}),"Add a photo");
   var cr,bar=h("i"),span=Math.max(1,diff(e.useBy,e.packed)),labels;
   if(used){
-    cr=h("div",{class:"count-row"},h("div",{class:"big"},h("b",{text:String(parts(kept(e))[0])}),h("span",{text:parts(kept(e))[1]+" kept"})),h("div",{class:"by",text:early(e)}));
+    cr=h("div",{class:"count-row"},h("div",{class:"big"},h("b",{text:String(parts(kept(e),e.packed,e.usedOn||e.useBy)[0])}),h("span",{text:parts(kept(e),e.packed,e.usedOn||e.useBy)[1]+" kept"})),h("div",{class:"by",text:early(e)}));
     bar.style.width=Math.round(Math.min(1,Math.max(.02,kept(e)/span))*100)+"%";
     labels=h("div",{class:"prog-l"},h("span",{text:"Packed "+nice(e.packed)}),h("span",{text:"Use by was "+nice(e.useBy)}));
   }else{
-    var pn=parts(n),big=n<0?[h("b",{text:String(pn[0])}),h("span",{text:pn[1]+" past date"})]:n===0?[h("span",{text:"Use today"})]:[h("b",{text:String(pn[0])}),h("span",{text:pn[1]+" left"})];
+    var pn=parts(n,today(),e.useBy),big=n<0?[h("b",{text:String(pn[0])}),h("span",{text:pn[1]+" past date"})]:n===0?[h("span",{text:"Use today"})]:[h("b",{text:String(pn[0])}),h("span",{text:pn[1]+" left"})];
     cr=h("div",{class:"count-row"+(n<0?" red":"")},h("div",{class:"big"},big[0],big[1]||null),h("div",{class:"by",text:"Use by "+niceW(e.useBy)}));
     bar.style.width=Math.round(Math.min(1,Math.max(.02,diff(today(),e.packed)/span))*100)+"%";
     labels=h("div",{class:"prog-l"},h("span",{text:"Packed "+nice(e.packed)}),h("span",{text:nice(e.useBy)}));
@@ -848,7 +855,7 @@ function buildSplash(){
   if(act.length){var nums=h("div",{class:"nums"},h("span",null,h("b",{text:String(act.length)}),"sealed"));
     if(past.length)nums.appendChild(h("span",{class:"red"},h("b",{text:String(past.length)}),"past date"));
     var n=nx?left(nx):0;
-    sum=h("div",{class:"sum"},nums,nx?h("span",{class:"next",text:"Next up: "+(nx.name||"Untitled")+(n===0?", today":", in "+dur(n))}):null);}
+    sum=h("div",{class:"sum"},nums,nx?h("span",{class:"next",text:"Next up: "+(nx.name||"Untitled")+(n===0?", today":", in "+dur(n,today(),nx.useBy))}):null);}
   var valve=h("button",{class:"valve",type:"button","aria-label":"Show a code for sharing the app","aria-expanded":"false"},h("i"));
   var hint=h("button",{class:"hint",type:"button","aria-label":"Open the app"},svg('<path d="M6 14l6-6 6 6"/>',{s:20}),"Swipe up");
   var s=h("div",{id:"splash",role:"dialog","aria-label":"Vacuum Pack Tracker"},
@@ -914,7 +921,7 @@ function buildSplash(){
 }
 
 /* ---------- test hook: only with ?test=1 in the address ---------- */
-if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,camInfo:camInfo,rankCams:rankCams,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS,alertPrefs:alertPrefs,alertsBody:alertsBody,eggMatrix:eggMatrix,EGG_ADDR:EGG_ADDR};
+if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,calMonths:calMonths,camInfo:camInfo,rankCams:rankCams,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS,alertPrefs:alertPrefs,alertsBody:alertsBody,eggMatrix:eggMatrix,EGG_ADDR:EGG_ADDR};
 
 /* ---------- start ---------- */
 load();paintChrome();
