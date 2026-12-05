@@ -270,7 +270,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.6.6", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.6.7", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -733,7 +733,7 @@ function codeSheet(){var inp=h("input",{class:"code-in",maxlength:"8",autocapita
   setTimeout(function(){inp.focus();},50);}
 
 /* ---------- scanner ---------- */
-var stream=null,raf=0,scanMode="nav",scanHold=false,track=null,camId="";
+var stream=null,raf=0,scanMode="nav",scanHold=false,track=null,camId="",camProbed=false;
 function stopScan(){cancelAnimationFrame(raf);raf=0;if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;track=null;}}
 function onCode(info){
   if(info.tp&&!types[info.tp]){scanHold=true;return typeSheet(info,function(){scanHold=false;onCode(info);});}
@@ -742,16 +742,20 @@ function onCode(info){
   if(hit){go({v:"item",id:hit.id},true);return;}
   openAdd(info);go({v:"form"},true);
 }
-// Phones with several back cameras: Chrome may open one that cannot focus close up. Prefer the main one
-// ("camera2 0" on Android), otherwise the first that faces back. Returns "" when the labels say nothing useful.
-function pickCam(devs){var back=(devs||[]).filter(function(d){return d.kind==="videoinput"&&/back|rear|environment/i.test(d.label||"");});
-  var main=back.filter(function(d){return /camera2 0\b/.test(d.label||"");})[0];return main?main.deviceId:back[0]?back[0].deviceId:"";}
-// Keep focusing as the phone moves, and start zoomed in 3x so the code can be held far enough away to be sharp.
-// Many phones (Samsung especially) blur close up in the browser; zoom is the usual way round it.
-function camTune(caps){var a={};caps=caps||{};
-  if(caps.focusMode&&caps.focusMode.indexOf("continuous")>=0)a.focusMode="continuous";
-  if(caps.zoom&&caps.zoom.max>=1.5)a.zoom=Math.min(3,caps.zoom.max);
-  return a;}
+// Choosing the camera, the way Scanbot's scanner does (it focuses well on Samsung phones where ours blurred):
+// look at every camera, keep the ones facing back, and prefer the one with a light, then the most pixels.
+// That is the main camera; the others (wide-angle, telephoto) blur close up.
+function camInfo(id,label,caps,set){caps=caps||{};set=set||{};
+  var f=set.facingMode||(caps.facingMode&&caps.facingMode[0])||(/back|rear|environment/i.test(label||"")?"environment":/front|user/i.test(label||"")?"user":"");
+  return {deviceId:id,label:label||"",facing:f,torch:!!caps.torch,pixels:(caps.width&&caps.width.max||0)*(caps.height&&caps.height.max||0)};}
+function rankCams(list){var back=(list||[]).map(function(c,i){c.i=i;return c;}).filter(function(c){return c.facing==="environment";});
+  back.sort(function(a,b){return (b.torch-a.torch)||(b.pixels-a.pixels)||a.label.localeCompare(b.label)||(a.i-b.i);});
+  return back[0]?back[0].deviceId:"";}
+// Opens each camera for a moment to read what it can do. Cameras that will not open are skipped.
+function probeCams(md){return md.enumerateDevices().then(function(ds){var out=[],vids=ds.filter(function(d){return d.kind==="videoinput";});
+  return vids.reduce(function(p,d){return p.then(function(){return md.getUserMedia({video:{deviceId:{exact:d.deviceId}},audio:false}).then(function(s){var t=s.getVideoTracks()[0];
+    try{out.push(camInfo(d.deviceId,t.label||d.label,t.getCapabilities?t.getCapabilities():{},t.getSettings?t.getSettings():{}));}catch(e){}
+    s.getTracks().forEach(function(x){x.stop();});},function(){});});},Promise.resolve()).then(function(){return out;});});}
 function vScan(){
   var video=h("video",{playsinline:true});video.muted=true;var ret=h("div",{class:"reticle","aria-hidden":"true"}),t1=h("b",{text:"Point at the code"}),t2=h("span",{text:"On the label of a bag or the lid of a container"}),
     light=h("button",{class:"dark-btn",type:"button","aria-pressed":"false",hidden:true},svg(I.bolt,{s:20,fill:"currentColor"}),"Light");
@@ -763,18 +767,18 @@ function vScan(){
   v._after=function(){
     scanHold=false;
     if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){t1.textContent="The camera isn't available here";t2.textContent="Type the code printed beside the square instead.";return;}
-    var md=navigator.mediaDevices,size={width:{ideal:1280},height:{ideal:720}};
+    // The same request as Scanbot: a full HD picture, not cropped or scaled by Chrome. No focus or zoom settings.
+    var md=navigator.mediaDevices,size={width:{ideal:1920},height:{ideal:1080},resizeMode:"none"};
     function open(id){return md.getUserMedia({video:Object.assign(id?{deviceId:{exact:id}}:{facingMode:{ideal:"environment"}},size),audio:false});}
-    // Open any back camera first (that also asks for permission), then switch to the main one if Chrome picked another.
+    // The first time: open any back camera (that also asks for permission), let it go, look at every camera, then open the main one.
     open(camId).catch(function(){camId="";return open("");}).then(function(s){
-      if(camId||!md.enumerateDevices)return s;
-      return md.enumerateDevices().then(function(ds){var id=pickCam(ds),t0=s.getVideoTracks()[0],now=t0.getSettings?t0.getSettings().deviceId:"";
-        camId=id||now||"";if(!id||id===now)return s;s.getTracks().forEach(function(t){t.stop();});return open(id).catch(function(){return open("");});},function(){return s;});
+      if(camProbed||!md.enumerateDevices)return s;
+      s.getTracks().forEach(function(t){t.stop();});
+      return probeCams(md).then(function(list){camProbed=true;camId=rankCams(list);return open(camId).catch(function(){camId="";return open("");});});
     }).then(function(s){
       if(cur.v!=="scan"){s.getTracks().forEach(function(t){t.stop();});return;}
       stream=s;track=s.getVideoTracks()[0];video.srcObject=s;var p=video.play();if(p&&p.catch)p.catch(function(){});
-      try{var caps=track.getCapabilities?track.getCapabilities():{};if(caps.torch)light.hidden=false;
-        var tune=camTune(caps);if(Object.keys(tune).length)track.applyConstraints({advanced:[tune]}).catch(function(){});}catch(e){}
+      try{var caps=track.getCapabilities?track.getCapabilities():{};if(caps.torch)light.hidden=false;}catch(e){}
       var det=null;if("BarcodeDetector" in window){try{det=new window.BarcodeDetector({formats:["qr_code"]});}catch(e){det=null;}}
       var cv=document.createElement("canvas"),ctx=cv.getContext("2d",{willReadFrequently:true}),last=0,busy=false,t0=performance.now(),hinted=false;
       function found(text){if(!stream||scanHold)return;scanHold=true;ret.classList.add("ok");if(navigator.vibrate)navigator.vibrate(40);setTimeout(function(){scanHold=false;onCode(parseQR(text));},180);}
@@ -910,7 +914,7 @@ function buildSplash(){
 }
 
 /* ---------- test hook: only with ?test=1 in the address ---------- */
-if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,pickCam:pickCam,camTune:camTune,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS,alertPrefs:alertPrefs,alertsBody:alertsBody,eggMatrix:eggMatrix,EGG_ADDR:EGG_ADDR};
+if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,camInfo:camInfo,rankCams:rankCams,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS,alertPrefs:alertPrefs,alertsBody:alertsBody,eggMatrix:eggMatrix,EGG_ADDR:EGG_ADDR};
 
 /* ---------- start ---------- */
 load();paintChrome();

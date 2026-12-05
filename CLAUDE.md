@@ -64,7 +64,7 @@ This starts a local server and runs the test files in a phone-sized browser:
 
 - `tests/logic_test.py` checks the date, code, and import logic directly, through a hook that only exists when the address ends in `?test=1`.
 - `tests/smoke_test.py` walks through the main flows: splash, settings, theme, import (JSON and CSV), scanning by typed code, swipes, undo, move, add, history, renaming a type, backup, dark mode, and reduced motion.
-- `tests/scan_test.py` picks the camera and focus settings, and scans a real container code shown by a stand-in camera.
+- `tests/scan_test.py` checks which camera is chosen, and scans a real container code shown by a stand-in camera.
 - `tests/alerts_test.py` loads the alerts service in the browser with stand-in storage and a stand-in push service.
 - `tests/alerts_app_test.py` covers the alert wording, the Alerts screens, exactly what is sent to the service, and a real nudge delivered to the offline worker. That last part needs the full Chromium (`channel="chromium"`), which `playwright install chromium` provides.
 - `tests/fixtures.py` builds made-up sample data with dates relative to today, so the tests do not go stale.

@@ -75,21 +75,21 @@ with sync_playwright() as p:
     ctx.grant_permissions(["camera"], origin=URL.rstrip("/"))
     pg = ctx.new_page()
     pg.goto(URL + "?test=1")
-    devs = lambda *labels: [{"kind": "videoinput", "label": l, "deviceId": "id" + str(i)} for i, l in enumerate(labels)]
-    pick = lambda d: pg.evaluate("d => window.__vpt.pickCam(d)", d)
-    check("camera: the main back camera on a phone with several", pick(devs("camera2 2, facing back", "camera2 1, facing front", "camera2 0, facing back")), "id2")
-    check("camera: camera2 0 is not confused with camera2 03", pick(devs("camera2 03, facing back", "camera2 0, facing back")), "id1")
-    check("camera: any back camera when none is the main one", pick(devs("Front camera", "Back camera")), "id1")
-    check("camera: nothing to go on, leave it to Chrome", pick(devs("", "")), "")
-    tune = lambda c: pg.evaluate("c => window.__vpt.camTune(c)", c)
-    check("focus: keeps focusing when the camera can", tune({"focusMode": ["manual", "single-shot", "continuous"]}), {"focusMode": "continuous"})
-    check("focus: asks for nothing the camera does not offer", tune({"focusMode": ["manual"]}), {})
-    check("focus: a camera that says nothing", tune({}), {})
-    check("zoom: starts at 3x when the camera can zoom", tune({"zoom": {"min": 1, "max": 10}}), {"zoom": 3})
-    check("zoom: only as far as the camera goes", tune({"zoom": {"min": 1, "max": 1.6}}), {"zoom": 1.6})
-    check("zoom: a camera that stops at 2.5x", tune({"zoom": {"min": 1, "max": 2.5}}), {"zoom": 2.5})
-    check("zoom: none when the camera has almost no zoom", tune({"zoom": {"min": 1, "max": 1.2}}), {})
-    check("zoom: together with focus", tune({"focusMode": ["continuous"], "zoom": {"min": 1, "max": 8}}), {"focusMode": "continuous", "zoom": 3})
+    # Choosing the camera, as Scanbot does: back cameras only, the one with a light first, then the most pixels.
+    info = lambda i, label, caps, st: pg.evaluate("([i,l,c,s]) => window.__vpt.camInfo(i,l,c,s)", [i, label, caps, st])
+    S25 = [
+        info("front", "camera2 1, facing front", {"facingMode": ["user"], "width": {"max": 3648}, "height": {"max": 2736}}, {"facingMode": "user"}),
+        info("wide", "camera2 2, facing back", {"facingMode": ["environment"], "width": {"max": 4000}, "height": {"max": 3000}}, {"facingMode": "environment"}),
+        info("main", "camera2 0, facing back", {"facingMode": ["environment"], "torch": True, "width": {"max": 4080}, "height": {"max": 3060}}, {"facingMode": "environment"}),
+        info("tele", "camera2 3, facing back", {"facingMode": ["environment"], "width": {"max": 4000}, "height": {"max": 3000}}, {"facingMode": "environment"}),
+    ]
+    rank = lambda l: pg.evaluate("l => window.__vpt.rankCams(l)", l)
+    check("camera: the back camera with a light wins", rank(S25), "main")
+    check("camera: without lights, the most pixels wins", rank([dict(c, torch=False) for c in S25]), "main")
+    check("camera: never the front camera", rank([S25[0]]), "")
+    check("camera: facing read from the label when the camera does not say", info("x", "Back camera", {}, {})["facing"], "environment")
+    check("camera: pixels from the largest picture size", info("x", "", {"width": {"max": 1920}, "height": {"max": 1080}}, {})["pixels"], 1920 * 1080)
+    check("camera: nothing to go on, leave it to Chrome", rank([info("a", "", {}, {}), info("b", "", {}, {})]), "")
     pg.evaluate("e => {localStorage.setItem('vpt.v2', JSON.stringify([e])); localStorage.setItem('vpt.types', JSON.stringify({'12': 'Bag'})); localStorage.setItem('vpt.splash', '0');}", ENTRY)
     pg.goto(URL)
     pg.click("text=Scan a code")
