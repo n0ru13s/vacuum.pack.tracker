@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.5 (2026-12-05)
+
+- The scanner starts zoomed in 2x, so you can hold the phone farther from the code, where the camera is sharp. Samsung phones in particular ignore the browser's focus requests and blur close up.
+
 ## 0.6.4 (2026-12-05)
 
 - Scanner focus. On phones with several back cameras, the scanner now opens the main one, and asks it to keep focusing as you move. Before, Chrome could pick a camera that stays blurry close up.
