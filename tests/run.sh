@@ -10,6 +10,8 @@ echo "== Logic =="
 python3 tests/logic_test.py || status=1
 echo "== Flows =="
 python3 tests/smoke_test.py || status=1
+echo "== Scanner =="
+python3 tests/scan_test.py || status=1
 echo "== Alerts service =="
 python3 tests/alerts_test.py || status=1
 echo "== Alerts in the app =="

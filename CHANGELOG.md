@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.4 (2026-12-05)
+
+- Scanner focus. On phones with several back cameras, the scanner now opens the main one, and asks it to keep focusing as you move. Before, Chrome could pick a camera that stays blurry close up.
+
 ## 0.6.3 (2026-12-04)
 
 - Simpler notifications. One icon instead of two. The title says how many and when ("3 things to use today"), and the names are listed below it, one per line, so long names are never cut from the title. Things due on a later day are one line at the end ("1 more by Sunday"), rather than "the first is due…", which was wrong when everything was due the same day.
