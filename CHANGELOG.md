@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 (2026-12-06)
+
+- Settings rearranged into three groups on cards (Your items, Keeping things safe, Look), with icons, plain values, and version and licence in a line at the bottom.
+- Settings, History, Container types, and Alerts share a compact header: back arrow and title on one row, on the bag texture.
+- Container types no longer show Zwilling's type numbers, and two types can't be given the same name.
+
 ## 0.8.2 (2026-12-06)
 
 - Section counts sit beside each heading instead of at the far right, where they lined up with the days-left column. "Past date" now has its count too, in red.
