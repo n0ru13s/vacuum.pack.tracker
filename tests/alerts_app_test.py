@@ -178,8 +178,10 @@ with sync_playwright() as p:
     # A test alert.
     pg.click("[aria-label='Settings']")
     pg.wait_for_timeout(350)
-    check("settings: Alerts row says On", pg.locator("button.srow:has-text('A notification before things go past date') .sr").inner_text().strip(), "On")
-    pg.click("button.srow:has-text('A notification before things go past date')")
+    on_row = pg.locator("button.srow", has=pg.locator(".sl > span", has_text="Alerts"))
+    check("settings: Alerts row says On", on_row.locator(".sr").inner_text().strip(), "On")
+    check("settings: Alerts row says when, as chosen above", on_row.locator("small").inner_text(), "Evenings, 1 week ahead")
+    on_row.click()
     pg.wait_for_timeout(350)
     calls.clear()
     pg.click("button.srow:has-text('Send a test alert')")

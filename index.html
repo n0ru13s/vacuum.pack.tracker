@@ -226,7 +226,22 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 #toast button{height:44px;padding:0 8px 0 10px;margin-right:-10px;font-weight:700;text-decoration:underline;color:var(--bg)}
 
 /* settings */
-.srow{width:100%;min-height:52px;padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left}
+/* Screens reached from Settings: a compact bag header, content on cards. */
+.band{flex:none;display:flex;align-items:center;gap:6px;padding:14px 16px 14px 12px;background-color:var(--bag);border-bottom:3px solid var(--seal);
+  background-image:repeating-linear-gradient(45deg,var(--bag-line) 0,var(--bag-line) 1px,transparent 1px,transparent 11px),repeating-linear-gradient(-45deg,var(--bag-line) 0,var(--bag-line) 1px,transparent 1px,transparent 11px)}
+.band h1{font-size:26px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ghead{margin:22px 4px 0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;gap:8px}
+.ghead .n{font-family:var(--mono);font-weight:500}
+.grp{margin-top:8px;padding:0 14px;border-radius:14px;background:var(--label);border:1px solid var(--label-edge)}
+.grp>:last-child,.grp>:last-child .rc{border-bottom:0}
+.grp .sblock .seg button:not([aria-pressed=true]){background:var(--label)}
+.srow .ic,.sblock .ic{flex:none;width:28px;display:flex;color:var(--ink)}
+.grp .seg{gap:6px}
+.grp .seg button{font-size:14px;white-space:nowrap;padding:0 6px}
+.srow .sl{flex:1}
+.sblock .sbt{display:flex;align-items:center}
+.foot{margin:28px 0 8px;font-size:13px;color:var(--muted);text-align:center;line-height:1.6}
+.srow{width:100%;min-height:56px;padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left}
 .srow.last{border-bottom:0}
 .srow .sl{display:flex;flex-direction:column;font-weight:500;min-width:0}
 .srow small{font-size:13px;color:var(--muted);font-weight:400}
@@ -297,7 +312,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.8.2", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.9.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -315,7 +330,12 @@ function h(tag,a){
 function svg(d,o){o=o||{};var s='<svg aria-hidden="true" width="'+(o.s||22)+'" height="'+(o.s||22)+'" viewBox="0 0 24 24" fill="'+(o.fill||"none")+'" stroke="'+(o.fill?"none":(o.c||"currentColor"))+'" stroke-width="'+(o.w||2)+'" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';var t=document.createElement("span");t.style.display="flex";t.innerHTML=s;return t;}
 var I={more:'<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>',
   scan:'<path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/>',
-  back:'<path d="M15 5l-7 7 7 7"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>',
+  hist:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/>', box:'<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
+  bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>', bfile:'<path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/><path d="M9 14l2 2 4-4"/>',
+  down:'<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>', up:'<path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 20h16"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>', bagi:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 7h16"/><circle cx="15" cy="13" r="2.5"/>',
+  phone:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>',
   cam:'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>', chev:'<path d="M9 5l7 7-7 7"/>', check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', arrow:'<path d="M4 12h15M13 6l6 6-6 6"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>', bolt:'<path d="M13 2L5 14h5.5L10 22l9-12h-6z"/>'};
 function pad(n){return n<10?"0"+n:""+n;}
@@ -501,18 +521,24 @@ function vList(){
       h("button",{class:"btn fill",type:"button",style:"flex:1.25",on:{click:function(){scanMode="nav";go({v:"scan"});}}},svg(I.scan),"Scan a code"),
       h("button",{class:"btn line",type:"button",on:{click:function(){openAdd({});go({v:"form"});}}},"Add manually")));
 }
+// The compact header for screens reached from Settings: back arrow and title on one row, on the bag texture.
+function bandNav(title,label){return h("div",{class:"band"},h("button",{class:"icon-btn",type:"button","aria-label":label||"Back",on:{click:back}},svg(I.back,{s:24})),h("h1",{text:title}));}
+// A titled group of rows on a card. Rows that are null are left out; a group with no rows is left out.
+function group(title,rows,count){rows=rows.filter(function(r){return r;});var f=document.createDocumentFragment();if(!rows.length)return f;
+  if(title)f.appendChild(h("h2",{class:"ghead"},h("span",{text:title}),count!=null?h("span",{class:"n",text:String(count)}):null));
+  var g=h("div",{class:"grp"});rows.forEach(function(r){g.appendChild(r);});f.appendChild(g);return f;}
 function backNav(label,right){return h("div",{class:"nav"},h("button",{class:"icon-btn",type:"button","aria-label":label||"Back",on:{click:back}},svg(I.back,{s:24})),right||h("span",{style:"width:44px"}));}
 
 /* ---------- history ---------- */
 function vUsed(){
   var u=list().filter(function(e){return e.status!=="active";}).sort(function(a,b){return (b.usedOn||"")<(a.usedOn||"")?-1:(b.usedOn||"")>(a.usedOn||"")?1:0;});
-  var sc=h("div",{class:"scroll",style:"padding-bottom:32px"},h("h1",{text:"History"}));
+  var sc=h("div",{class:"scroll",style:"padding-bottom:32px"});
   if(!u.length)sc.appendChild(h("div",{class:"empty",text:"Nothing has been used up yet. Items land here when you mark them used."}));
   else{var avg=Math.round(u.reduce(function(t,e){return t+kept(e);},0)/u.length);
-    sc.appendChild(h("p",{class:"summary",style:"padding-top:6px",text:u.length+" used up. Kept "+dur(avg)+" on average."}));
+    sc.appendChild(h("p",{class:"summary",style:"padding:18px 4px 0",text:u.length+" used up. Kept "+dur(avg)+" on average."}));
     var groups=[],by={};u.forEach(function(e){var k=(e.usedOn||"").slice(0,7)||"none";if(!by[k]){by[k]=[];groups.push(k);}by[k].push(e);});
-    groups.forEach(function(k){var label=k==="none"?"Date unknown":parse(k+"-01").toLocaleDateString("en-CA",{month:"long",year:"numeric"});sc.appendChild(section(label,by[k],{used:true}));});}
-  return h("div",{class:"view"},backNav("Back to settings"),sc);
+    groups.forEach(function(k){var label=k==="none"?"Date unknown":parse(k+"-01").toLocaleDateString("en-CA",{month:"long",year:"numeric"});sc.appendChild(group(label,by[k].map(function(e,i){return row(e,{used:true,last:i===by[k].length-1});}),by[k].length));});}
+  return h("div",{class:"view"},bandNav("History","Back to settings"),sc);
 }
 
 /* ---------- item ---------- */
@@ -554,34 +580,32 @@ function vItem(st){
 }
 
 /* ---------- settings ---------- */
-function srow(label,right,fn,o){o=o||{};var kids=[h("span",{class:"sl"},h("span",{text:label}),o.sub?h("small",{text:o.sub}):null),
-    h("span",{class:"sr mono"},right!=null?String(right):null,fn?svg(I.chev,{s:16,w:2.2}):null)];
+function srow(label,right,fn,o){o=o||{};var kids=[o.icon?h("span",{class:"ic"},svg(I[o.icon],{s:20,w:1.7})):null,h("span",{class:"sl"},h("span",{text:label}),o.sub?h("small",{text:o.sub}):null),
+    h("span",{class:"sr"+(o.mono?" mono":"")},right!=null?String(right):null,fn?svg(I.chev,{s:16,w:2.2}):null)];
   var el=fn?h("button",{class:"srow"+(o.last?" last":""),type:"button",on:{click:fn}}):h("div",{class:"srow"+(o.last?" last":"")});
-  kids.forEach(function(k){el.appendChild(k);});return el;}
+  kids.forEach(function(k){if(k)el.appendChild(k);});return el;}
 function vSettings(){
   var theme=getTheme(),seg=h("div",{class:"seg"});
   [["system","Match phone"],["light","Light"],["dark","Dark"]].forEach(function(p){seg.appendChild(h("button",{type:"button","data-t":p[0],"aria-pressed":String(theme===p[0]),text:p[1],on:{click:function(){setTheme(p[0]);Array.prototype.forEach.call(seg.children,function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-t")===p[0]));});}}}));});
   var sw=h("button",{class:"switch",type:"button",role:"switch","aria-checked":String(splashOn()),"aria-label":"Opening screen"},h("i"));
   sw.addEventListener("click",function(){var on=sw.getAttribute("aria-checked")!=="true";sw.setAttribute("aria-checked",String(on));setSplash(on);});
-  var usedN=list().filter(function(e){return e.status!=="active";}).length,typeN=Object.keys(types).length;
-  var sc=h("div",{class:"scroll",style:"padding-bottom:32px"},h("h1",{text:"Settings"}),
-    head("Appearance"),
-    h("div",{class:"sblock"},h("span",{text:"Theme"}),seg),
-    h("div",{class:"srow last"},h("span",{class:"sl"},h("span",{text:"Opening screen"}),h("small",{text:"Show the bag and summary on launch"})),sw),
-    alertsUrl()?head("Alerts"):null,
-    alertsUrl()?srow("Alerts",alertPrefs().on?"On":"Off",function(){go({v:"alerts"});},{last:true,sub:"A notification before things go past date"}):null,
-    head("Containers"),
-    srow("Container types",typeN,function(){go({v:"types"});},{last:true}),
-    head("Your data"),
-    abRow(),
-    srow("History of used-up items",usedN,function(){go({v:"used"});}),
-    srow("Import a backup or Zwilling export",null,doImport),
-    srow("Download a copy",null,doBackup,{last:true,sub:"Everything is saved on this phone only"}),
-    head("About"),
-    standalone()?null:srow("Install the app",null,installSheet),
-    srow("Version",VERSION),
-    srow("Licence","MIT",null,{last:true}));
-  return h("div",{class:"view"},backNav("Back to the list"),sc);
+  var usedN=list().filter(function(e){return e.status!=="active";}).length,typeN=Object.keys(types).length,ap=alertPrefs();
+  var alertWhen=(ap.slot==="pm"?"Evenings":"Mornings")+", "+(ap.lead===0?"on the day":ap.lead===7?"1 week ahead":ap.lead+" days ahead");
+  var sc=h("div",{class:"scroll",style:"padding-bottom:32px"},
+    standalone()?null:group(null,[srow("Install the app",null,installSheet,{icon:"phone",sub:"Opens full screen and works without a signal"})]),
+    group("Your items",[
+      srow("History of used-up items",usedN,function(){go({v:"used"});},{icon:"hist"}),
+      srow("Container types",typeN?typeN+" named":"None yet",function(){go({v:"types"});},{icon:"box"})]),
+    group("Keeping things safe",[
+      alertsUrl()?srow("Alerts",ap.on?"On":"Off",function(){go({v:"alerts"});},{icon:"bell",sub:ap.on?alertWhen:"A notification before things go past date"}):null,
+      abRow(),
+      srow("Download a copy",null,doBackup,{icon:"down"}),
+      srow("Import a backup or Zwilling export",null,doImport,{icon:"up"})]),
+    group("Look",[
+      h("div",{class:"sblock"},h("span",{class:"sbt"},h("span",{class:"ic"},svg(I.sun,{s:20,w:1.7})),h("span",{text:"Theme"})),seg),
+      h("div",{class:"srow"},h("span",{class:"ic"},svg(I.bagi,{s:20,w:1.7})),h("span",{class:"sl"},h("span",{text:"Opening screen"}),h("small",{text:"Show the bag and summary on launch"})),sw)]),
+    h("p",{class:"foot"},"Vacuum Pack Tracker "+VERSION+" · MIT licence",h("br"),"Everything is saved on this phone only"));
+  return h("div",{class:"view"},bandNav("Settings","Back to the list"),sc);
 }
 /* ---------- alerts ---------- */
 // The alerts service's address. Empty means alerts are not offered. With ?test=1 the tests may point it elsewhere.
@@ -631,7 +655,7 @@ function alertsTest(){var p=alertPrefs();
 function sw2(label,on,fn){var s=h("button",{class:"switch",type:"button",role:"switch","aria-checked":String(on),"aria-label":label},h("i"));
   s.addEventListener("click",function(){var v=s.getAttribute("aria-checked")!=="true";s.setAttribute("aria-checked",String(v));fn(v);});return s;}
 function vAlerts(){
-  var p=alertPrefs(),sc=h("div",{class:"scroll",style:"padding-bottom:32px"},h("h1",{text:"Alerts"}));
+  var p=alertPrefs(),sc=h("div",{class:"scroll",style:"padding-bottom:32px"});
   function set(k,v){var q=alertPrefs();q[k]=v;setAlertPrefs(q);mirrorAlerts();alertsSoon();}
   function choice(label,key,opts){var seg=h("div",{class:"seg"});opts.forEach(function(o){seg.appendChild(h("button",{type:"button","aria-pressed":String(p[key]===o[0]),text:o[1],on:{click:function(){set(key,o[0]);
     Array.prototype.forEach.call(seg.children,function(b,i){b.setAttribute("aria-pressed",String(opts[i][0]===o[0]));});}}}));});
@@ -648,32 +672,33 @@ function vAlerts(){
     sc.appendChild(h("div",{class:"abtn"},btn));sc.appendChild(err);
     sc.appendChild(h("p",{class:"fine",style:"text-align:center",text:"Your phone will ask for permission."}));
   }else{
-    sc.appendChild(h("div",{class:"srow"},h("span",{class:"sl"},h("span",{text:"Alerts"}),h("small",{text:"On for this phone"})),
-      sw2("Alerts",true,function(){alertsOff().then(function(){toast("Alerts are off");if(cur.v==="alerts")show(cur);});})));
-    sc.appendChild(head("When to tell me"));
-    sc.appendChild(choice("How far ahead","lead",[[0,"On the day"],[3,"3 days"],[7,"1 week"]]));
-    sc.appendChild(choice("Time of day","slot",[["am","Morning"],["pm","Evening"]]));
-    sc.appendChild(head("What to tell me about"));
-    sc.appendChild(h("div",{class:"srow"},h("span",{class:"sl"},h("span",{text:"Coming up"}),h("small",{text:"Things reaching their date"})),sw2("Coming up",p.upcoming,function(v){set("upcoming",v);})));
-    sc.appendChild(h("div",{class:"srow last"},h("span",{class:"sl"},h("span",{text:"Past date"}),h("small",{text:"A reminder each Monday until used"})),sw2("Past date",p.past,function(v){set("past",v);})));
-    sc.appendChild(head("Check"));
-    sc.appendChild(srow("Send a test alert",null,function(){toast("Sending a test alert…");alertsTest().then(function(ok){toast(ok?"Test alert sent. It should arrive in a few seconds.":"Could not send the test alert. Check your connection.");});},{last:true,sub:"Arrives in a few seconds"}));
-    sc.appendChild(h("p",{class:"fine",text:"Only use-by dates and this phone’s notification address are sent. Names stay on the phone."}));
+    sc.appendChild(group("Alerts",[h("div",{class:"srow"},h("span",{class:"sl"},h("span",{text:"On for this phone"})),
+      sw2("Alerts",true,function(){alertsOff().then(function(){toast("Alerts are off");if(cur.v==="alerts")show(cur);});}))]));
+    sc.appendChild(group("When to tell me",[choice("How far ahead","lead",[[0,"On the day"],[3,"3 days"],[7,"1 week"]]),choice("Time of day","slot",[["am","Morning"],["pm","Evening"]])]));
+    sc.appendChild(group("What to tell me about",[
+      h("div",{class:"srow"},h("span",{class:"sl"},h("span",{text:"Coming up"}),h("small",{text:"Things reaching their date"})),sw2("Coming up",p.upcoming,function(v){set("upcoming",v);})),
+      h("div",{class:"srow"},h("span",{class:"sl"},h("span",{text:"Past date"}),h("small",{text:"A reminder each Monday until used"})),sw2("Past date",p.past,function(v){set("past",v);}))]));
+    sc.appendChild(group(null,[srow("Send a test alert",null,function(){toast("Sending a test alert…");alertsTest().then(function(ok){toast(ok?"Test alert sent. It should arrive in a few seconds.":"Could not send the test alert. Check your connection.");});},{sub:"Arrives in a few seconds"})]));
+    sc.appendChild(h("p",{class:"fine",style:"padding:16px 4px 0",text:"Only the use-by dates and the address this phone gets notifications at leave this phone. Names, photos, and notes stay here."}));
   }
-  return h("div",{class:"view"},backNav("Back to Settings"),sc);
+  return h("div",{class:"view"},bandNav("Alerts","Back to settings"),sc);
 }
 function vTypes(){
-  var keys=Object.keys(types).sort(),sc=h("div",{class:"scroll",style:"padding-bottom:32px"},h("h1",{text:"Container types"}));
+  var keys=Object.keys(types).sort(function(a,b){return types[a].localeCompare(types[b]);}),sc=h("div",{class:"scroll",style:"padding-bottom:32px"});
   if(!keys.length)sc.appendChild(h("div",{class:"empty",text:"No types yet. The first time you scan a new kind of bag or container, you will be asked what to call it."}));
-  else{sc.appendChild(h("p",{class:"summary",style:"padding-top:6px",text:"Tap a type to rename it."}));sc.appendChild(head("Types"));
-    keys.forEach(function(k,i){var n=list().filter(function(e){return e.tp===k;}).length;
-      sc.appendChild(srow(types[k],null,function(){renameSheet(k);},{last:i===keys.length-1,sub:"Code "+k+" · "+pl(n,"item")}));});}
-  return h("div",{class:"view"},backNav("Back to settings"),sc);
+  else{sc.appendChild(h("p",{class:"summary",style:"padding:18px 4px 0",text:"Tap a type to rename it."}));
+    sc.appendChild(group("Types",keys.map(function(k){var n=list().filter(function(e){return e.tp===k;}).length;
+      return srow(types[k],null,function(){renameSheet(k);},{sub:pl(n,"item")});}),keys.length));}
+  return h("div",{class:"view"},bandNav("Container types","Back to settings"),sc);
 }
 function renameSheet(k){var inp=h("input",{class:"name-in",type:"text",value:types[k],"aria-label":"Type name",maxlength:"24",autocomplete:"off"});
-  function ok(){var v=inp.value.trim();if(v){types[k]=v;save();}closeSheet();show(cur);}
+  var err=h("p",{class:"err",role:"alert",hidden:true});
+  function ok(){var v=inp.value.trim();if(!v){closeSheet();return;}
+    var same=Object.keys(types).filter(function(o){return o!==k&&types[o].toLowerCase()===v.toLowerCase();})[0];
+    if(same){err.textContent="You already have a type called "+types[same]+". Choose a different name.";err.hidden=false;inp.focus();return;}
+    types[k]=v;save();closeSheet();show(cur);}
   inp.addEventListener("keydown",function(e){if(e.key==="Enter")ok();});
-  sheet([h("h2",{text:"Rename this type"}),inp,h("button",{class:"btn fill",type:"button",style:"flex:none",on:{click:ok}},"Save")]);setTimeout(function(){inp.focus();inp.select();},80);}
+  sheet([h("h2",{text:"Rename this type"}),inp,err,h("button",{class:"btn fill",type:"button",style:"flex:none",on:{click:ok}},"Save")]);setTimeout(function(){inp.focus();inp.select();},80);}
 function installSheet(){
   if(installEvt){var ev=installEvt;installEvt=null;try{var pr=ev.prompt();if(pr&&pr.catch)pr.catch(function(){});return;}catch(e){}}
   function st(n,t){return h("div",null,h("b",{text:String(n)}),h("span",{text:t}));}
@@ -968,9 +993,9 @@ function abWhen(when){if(!when)return "";var d=new Date(when),day=iso(d);return 
 function abSince(){var l=abPrefs().last;return l?"Not backed up since "+abWhen(l):"Not backed up yet";}
 function abUnsaved(){var p=abPrefs();return p.on&&(abState==="unsaved"||(abState!=="ok"&&p.dirty));}
 function abRow(){var p=abPrefs();
-  if(!p.on)return abSupported()?srow("Backup file","Off",abStart,{sub:"Keep a copy on your phone, saved as you go"}):null;
-  if(abUnsaved())return srow("Backup file","Not saved",abAllow,{sub:abSince()+". Tap to back up."});
-  return srow("Backup file","On",abMenu,{sub:p.name+(p.last?", saved "+abWhen(p.last):"")});}
+  if(!p.on)return abSupported()?srow("Backup file","Off",abStart,{icon:"bfile",sub:"Keep a copy on your phone, saved as you go"}):null;
+  if(abUnsaved())return srow("Backup file","Not saved",abAllow,{icon:"bfile",sub:abSince()+". Tap to back up."});
+  return srow("Backup file","On",abMenu,{icon:"bfile",sub:p.name+(p.last?", saved "+abWhen(p.last):"")});}
 function abNote(){if(!abUnsaved())return null;
   return h("button",{class:"abnote",type:"button",on:{click:abAllow}},h("span",null,h("strong",{text:abSince()})),h("b",{text:"Back up"}));}
 

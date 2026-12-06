@@ -154,3 +154,14 @@ The header is the bag from the opening screen: its grey, its embossed diamond li
 ## Backup file (0.8.1)
 
 Settings, Your data: "Backup file". The first tap opens the phone's own save dialog once; from then on the app rewrites that one file after every change (one file, updated in place), with the same content as "Download a copy", so "Import a backup" restores it. Chrome on Android forgets its permission between visits, so it isn't called automatic. Opening the app asks nothing. After a change that couldn't be saved, the list shows a dark note under the figures, "Not backed up since 10:21 p.m." (or a date if not today), with a small light "Back up" button; one tap gives Chrome its OK and saves, and later changes in that visit save on their own. The Settings row reads "On" with the file name and last save, or "Not saved" with "Not backed up since … Tap to back up." Tapping it when on offers "Save it somewhere else" and "Turn off". The app is only told the file's name, never its folder, so it doesn't show a path. The note is ink, not red: red stays for past date. Browsers without the save dialog don't show the row.
+
+## Settings and the screens reached from it (0.9.0)
+
+These screens share a compact header: the back arrow and the title on one row, at 26, on the bag texture with the seal line, like the list header but about half as tall. Content sits on cards (the label colour, thin edge, 14 px corners) under small grey group headings, so each group reads as one thing.
+
+- Settings has three groups, most used first: Your items (history, container types), Keeping things safe (alerts, backup file, download a copy, import), and Look (theme, opening screen). Each row has a small line icon. Values are plain words ("2 named", "On", "Mornings, on the day"), not code-style type. "Install the app" is a card at the top, shown only before the app is installed. Version and licence are a small line at the bottom, with "Everything is saved on this phone only".
+- History: the summary line, then one card per month with its count beside the month name.
+- Container types: one card, each type with its item count. Zwilling's type numbers are not shown; they are an internal detail. Two types can't share a name: renaming to a name already used says "You already have a type called Bag. Choose a different name."
+- Alerts: when on, cards for on/off, when to tell me, what to tell me about, and the test alert; the note on what leaves the phone is a small line at the bottom. When off, the explanation and button as before.
+
+The item screen, add and edit, and the camera screens keep their own headers.
