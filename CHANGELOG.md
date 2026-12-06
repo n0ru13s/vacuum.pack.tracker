@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 (2026-12-05)
+
+- Chrome on Android asks for permission again each visit, so the backup isn't fully automatic. Renamed it "Backup file". Opening the app no longer asks anything; only after a change that couldn't be saved does the list show "Not backed up since …" with a Back up button. "Download a backup" is now "Download a copy".
+
 ## 0.8.0 (2026-12-05)
 
 - A new list header: the bag's diamond texture and seal line from the opening screen, the full name, and three figures in boxes: items, past date, and the time to the next one due.
