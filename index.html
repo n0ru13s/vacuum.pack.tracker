@@ -283,7 +283,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.7.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.7.1", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -747,8 +747,20 @@ function closeSheet(now){var v=document.getElementById("veil");if(v.hidden)retur
   v.classList.add("closing");sheetT=setTimeout(function(){v.hidden=true;v.classList.remove("closing");},180);}
 document.getElementById("veil").addEventListener("click",function(e){if(e.target.id==="veil"){closeSheet();if(scanHold){scanHold=false;}}});
 function moveSheet(e){var box=h("div",{class:"menu"});
-  LOCS.filter(function(l){return l!==e.location;}).forEach(function(l){box.appendChild(h("button",{type:"button",on:{click:function(){closeSheet();upd(e.id,{location:l});toast("Moved to the "+l.toLowerCase()+".");show(cur);}}},l,svg(I.chev,{s:16,w:2.2})));});
+  LOCS.filter(function(l){return l!==e.location;}).forEach(function(l){box.appendChild(h("button",{type:"button",on:{click:function(){
+    if(l==="Cupboard"&&(e.code||e.qr))return cupboardSheet(e);
+    closeSheet();upd(e.id,{location:l});toast("Moved to the "+l.toLowerCase()+".");show(cur);}}},l,svg(I.chev,{s:16,w:2.2})));});
   sheet([h("p",{text:(e.name||"Untitled")+(e.location?" · now in the "+e.location.toLowerCase():"")}),h("h2",{text:"Where is it going?"}),box]);}
+// Going to the cupboard usually means it came out of its bag or container. If so, let go of the code so the
+// container can be scanned for something new.
+function cupboardSheet(e){var code=e.code||"this container";
+  function done(free){var was=e.code;closeSheet();upd(e.id,free?{location:"Cupboard",code:"",size:"",tp:"",qr:""}:{location:"Cupboard"});
+    toast(free?"Moved to the cupboard. "+(was||"The container")+" is free.":"Moved to the cupboard.");show(cur);}
+  sheet([h("p",{text:(e.name||"Untitled")+" · moving to the cupboard"}),h("h2",{text:"Is it out of its container?"}),
+    h("p",{},"If so, the app lets go of ",e.code?h("span",{class:"tag",text:e.code}):document.createTextNode(code)," so you can use it for something new."),
+    h("div",{style:"display:flex;flex-direction:column;gap:10px"},
+      h("button",{class:"btn fill",type:"button",on:{click:function(){done(true);}}},"Yes, it's out"),
+      h("button",{class:"btn line",type:"button",on:{click:function(){done(false);}}},"No, still sealed"))]);}
 function typeSheet(info,done){var pick="Bag",other=h("input",{class:"code-in",style:"font-family:var(--sans);font-size:18px;letter-spacing:0;text-transform:none;height:44px",placeholder:"Name this type","aria-label":"Type name",hidden:true}),seg=h("div",{class:"seg"});
   ["Bag","Container","Other"].forEach(function(t){seg.appendChild(h("button",{type:"button","aria-pressed":String(t===pick),text:t,on:{click:function(){pick=t;other.hidden=t!=="Other";Array.prototype.forEach.call(seg.children,function(b){b.setAttribute("aria-pressed",String(b.textContent===t));});if(t==="Other")other.focus();}}}));});
   sheet([h("div",{class:"codeline"},h("b",{text:info.code||"New code"}),h("span",{text:SIZES[info.size]||""})),

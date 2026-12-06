@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1 (2026-12-05)
+
+- Moving something with a container code to the cupboard asks whether it's out of its container. "Yes, it's out" lets go of the code, so the bag or container can be scanned for something new. "No, still sealed" keeps it. Changing "Where" in the edit form doesn't ask; the × beside the container does the same there.
+
 ## 0.7.0 (2026-12-05)
 
 - Item photos are taken in the app's own camera, framed in a 4:3 window, so what you see is what's saved. Before, the phone's camera app took the photo and the app cut the middle out afterwards, often losing the top and bottom. "Choose from photos" picks one already taken.
