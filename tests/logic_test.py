@@ -65,6 +65,12 @@ with sync_playwright() as p:
     check("time: 729 days is 23 months", ev("v.dur(729)"), "23 months")
     check("time: 730 days is 2 years", ev("v.dur(730)"), "2 years")
     check("time: past dates use the same units", ev("v.dur(-110)"), "3 months")
+    # Past date items follow the places, like the rest of the list, then the date (bug: they were by date only)
+    check("past date: cupboard, fridge, freezer, then by date", ev("""[
+      {name:'Peas',location:'Freezer',useBy:'2026-01-01'},{name:'Rice',location:'Cupboard',useBy:'2026-03-01'},
+      {name:'Cheese',location:'Fridge',useBy:'2026-02-01'},{name:'Oats',location:'Cupboard',useBy:'2026-02-15'},
+      {name:'Odd',location:'Garage',useBy:'2025-01-01'},{name:'Lost',location:'',useBy:'2024-01-01'}
+    ].sort(v.byPlace).map(function(e){return e.name;}).join(',')"""), "Oats,Rice,Cheese,Peas,Odd,Lost")
     # Counted on the calendar when the dates are known, the same way a use-by date is set (bug: 3 months showed as 2)
     check("time: 3 months set on Dec 5 shows 3 months", ev("v.dur(90,'2026-12-05','2027-03-05')"), "3 months")
     check("time: the day before is still 2 months", ev("v.dur(89,'2026-12-05','2027-03-04')"), "2 months")
