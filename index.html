@@ -19,6 +19,8 @@
 :root{
   --bg:#F6F6F3; --bg0:rgba(246,246,243,0); --sheet:#F6F6F3; --ink:#141412; --muted:#5E5E58; --line:#DEDED8; --outline:#BDBDB5; --red:#B3361B;
   --ph:#D2D2CB; --dash:#8A8A82; --tick:#A9A9A1; --tick-maj:#8A8A82;
+  /* the bag, as on the opening screen: list header */
+  --bag:#E4E3DD; --bag-line:rgba(20,20,18,.07); --seal:#C9C8C0; --label:#FBFBF9; --label-edge:#CFCEC6;
   --sans:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
   color-scheme:light;
@@ -26,10 +28,10 @@
 /* Dark: the same ledger on ink. Red is lifted so it stays readable. */
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   --bg:#141412; --bg0:rgba(20,20,18,0); --sheet:#1E1E1B; --ink:#F1F0EA; --muted:#A3A39B; --line:#2B2B27; --outline:#4A4A44; --red:#F0705A;
-  --ph:#3A3A35; --dash:#6B6B64; --tick:#55554F; --tick-maj:#7A7A72; color-scheme:dark}}
+  --ph:#3A3A35; --dash:#6B6B64; --tick:#55554F; --tick-maj:#7A7A72; --bag:#1B1B19; --bag-line:rgba(255,255,255,.06); --seal:#2E2E2A; --label:#232320; --label-edge:#35352F; color-scheme:dark}}
 :root[data-theme=dark]{
   --bg:#141412; --bg0:rgba(20,20,18,0); --sheet:#1E1E1B; --ink:#F1F0EA; --muted:#A3A39B; --line:#2B2B27; --outline:#4A4A44; --red:#F0705A;
-  --ph:#3A3A35; --dash:#6B6B64; --tick:#55554F; --tick-maj:#7A7A72; color-scheme:dark}
+  --ph:#3A3A35; --dash:#6B6B64; --tick:#55554F; --tick-maj:#7A7A72; --bag:#1B1B19; --bag-line:rgba(255,255,255,.06); --seal:#2E2E2A; --label:#232320; --label-edge:#35352F; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.35;overflow:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
@@ -52,7 +54,18 @@ button{cursor:pointer;background:transparent;border:0;padding:0}
 .scroll.pad-bar{padding-bottom:120px}
 
 /* list */
-.top{padding:24px 24px 0;display:flex;flex-direction:column;gap:6px;flex:none}
+/* List header: the bag's embossed diamond texture, ending in its seal line. */
+.top{padding:24px 24px 16px;display:flex;flex-direction:column;gap:14px;flex:none;background-color:var(--bag);border-bottom:3px solid var(--seal);
+  background-image:repeating-linear-gradient(45deg,var(--bag-line) 0,var(--bag-line) 1px,transparent 1px,transparent 11px),repeating-linear-gradient(-45deg,var(--bag-line) 0,var(--bag-line) 1px,transparent 1px,transparent 11px)}
+.top h1{font-size:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.figs{display:flex;gap:8px}
+.fig{flex:1;min-width:0;padding:10px 12px;border-radius:12px;background:var(--label);border:1px solid var(--label-edge);display:flex;flex-direction:column;gap:3px}
+.fig b{font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.fig span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fig.red b,.fig.red span{color:var(--red)}
+.abnote{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;text-align:left;width:100%}
+.abnote span{flex:1}
+.abnote b{flex:none;height:30px;padding:0 14px;border-radius:15px;background:var(--bg);color:var(--ink);font-weight:600;display:inline-flex;align-items:center}
 .top-row{display:flex;justify-content:space-between;align-items:center}
 h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}
 .summary{margin:0;color:var(--muted)}
@@ -283,7 +296,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.7.1", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.8.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -348,14 +361,14 @@ function keepLabel(packed,useBy){for(var i=0;i<STOPS.length;i++)if(addStop(packe
 /* ---------- storage ---------- */
 function list(){return Array.from(entries.values());}
 function active(){return list().filter(function(e){return e.status==="active";});}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(list()));localStorage.setItem(TKEY,JSON.stringify(types));badge();alertsSoon();return true;}catch(e){toast("Couldn't save to this phone. Its storage may be full or blocked.");return false;}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(list()));localStorage.setItem(TKEY,JSON.stringify(types));badge();alertsSoon();abSoon();return true;}catch(e){toast("Couldn't save to this phone. Its storage may be full or blocked.");return false;}}
 function load(){
   try{JSON.parse(localStorage.getItem(KEY)||"[]").forEach(function(e){if(e&&e.id)entries.set(String(e.id),e);});}catch(e){}
   try{types=JSON.parse(localStorage.getItem(TKEY)||"{}")||{};}catch(e){types={};}
 }
 function badge(){try{var n=active().filter(function(e){return diff(e.useBy,today())<0;}).length;if(navigator.setAppBadge){n?navigator.setAppBadge(n):navigator.clearAppBadge();}}catch(e){}}
 var idb=null;
-function openDB(){return new Promise(function(res){try{var r=indexedDB.open("vpt",1);r.onupgradeneeded=function(){r.result.createObjectStore("photos");};r.onsuccess=function(){idb=r.result;res();};r.onerror=function(){res();};}catch(e){res();}});}
+function openDB(){return new Promise(function(res){try{var r=indexedDB.open("vpt",2);r.onupgradeneeded=function(){var d=r.result;if(!d.objectStoreNames.contains("photos"))d.createObjectStore("photos");if(!d.objectStoreNames.contains("handles"))d.createObjectStore("handles");};r.onsuccess=function(){idb=r.result;res();};r.onerror=function(){res();};}catch(e){res();}});}
 function pStore(m){return idb.transaction("photos",m).objectStore("photos");}
 function putPhoto(id,blob){photoURL[id]=URL.createObjectURL(blob);return new Promise(function(res){if(!idb)return res();var r=pStore("readwrite").put(blob,id);r.onsuccess=r.onerror=function(){res();};});}
 function getPhoto(id){return new Promise(function(res){if(!idb)return res(null);var r=pStore("readonly").get(id);r.onsuccess=function(){res(r.result||null);};r.onerror=function(){res(null);};});}
@@ -465,12 +478,14 @@ function byDate(a,b){return a.useBy<b.useBy?-1:a.useBy>b.useBy?1:(a.name||"").lo
 function byPlace(a,b){var r=function(e){var i=LOCS.indexOf(e.location);return i>=0?i:e.location?LOCS.length:LOCS.length+1;};
   return (r(a)-r(b))||(r(a)===LOCS.length?(a.location||"").localeCompare(b.location||""):0)||byDate(a,b);}
 function vList(){
-  var act=active().sort(byDate),past=act.filter(function(e){return left(e)<0;}),ok=act.filter(function(e){return left(e)>=0;}),soon=ok.filter(function(e){return left(e)<=SOON;});
-  var sum=h("p",{class:"summary"});
-  if(!act.length)sum.textContent="Nothing in storage.";
-  else{sum.appendChild(document.createTextNode(pl(act.length,"item")+"."));
-    if(past.length){sum.appendChild(document.createTextNode(" "));sum.appendChild(h("b",{text:past.length+" past date"}));sum.appendChild(document.createTextNode(soon.length?", ":"."));}
-    if(soon.length)sum.appendChild(document.createTextNode((past.length?"":" ")+soon.length+" due this week."));}
+  var act=active().sort(byDate),past=act.filter(function(e){return left(e)<0;}),ok=act.filter(function(e){return left(e)>=0;});
+  // Three figures: how many, how many past date, and the time to the next one due.
+  var nx=ok[0],nf;
+  if(!nx)nf=["\u2013","nothing due"];else{var nn=left(nx);if(nn===0)nf=["Today","next due"];else{var pp=parts(nn,today(),nx.useBy);nf=[String(pp[0]),pp[1]+" to next"];}}
+  var figs=h("div",{class:"figs"},
+    h("div",{class:"fig"},h("b",{text:String(act.length)}),h("span",{text:act.length===1?"item":"items"})),
+    h("div",{class:"fig"+(past.length?" red":"")},h("b",{text:String(past.length)}),h("span",{text:"past date"})),
+    h("div",{class:"fig"},h("b",{text:nf[0]}),h("span",{text:nf[1]})));
   var sc=h("div",{class:"scroll pad-bar"});
   sc.addEventListener("scroll",closeOpenRow,{passive:true});
   if(!act.length)sc.appendChild(h("div",{class:"empty",text:list().length?"Everything has been used up. Scan a code or add an item to start again.":"Scan a code or add an item to start. To bring in your Zwilling items, tap the gear at the top right and choose Import."}));
@@ -479,7 +494,7 @@ function vList(){
   locs.forEach(function(l){var it=ok.filter(function(e){return e.location===l;});if(it.length)sc.appendChild(section(l,it,{swipe:true}));});
   var none=ok.filter(function(e){return !e.location;});if(none.length)sc.appendChild(section("Elsewhere",none,{swipe:true}));
   return h("div",{class:"view"},
-    h("div",{class:"top"},h("div",{class:"top-row"},h("h1",{text:"Vacuum Pack"}),h("button",{class:"icon-btn",type:"button","aria-label":"Settings",on:{click:function(){go({v:"settings"});}}},svg(I.gear,{w:1.7}))),sum),
+    h("div",{class:"top"},h("div",{class:"top-row"},h("h1",{text:"Vacuum Pack Tracker"}),h("button",{class:"icon-btn",type:"button","aria-label":"Settings",on:{click:function(){go({v:"settings"});}}},svg(I.gear,{w:1.7}))),figs,abNote()),
     sc,
     h("div",{class:"bar"},
       h("button",{class:"btn fill",type:"button",style:"flex:1.25",on:{click:function(){scanMode="nav";go({v:"scan"});}}},svg(I.scan),"Scan a code"),
@@ -557,6 +572,7 @@ function vSettings(){
     head("Containers"),
     srow("Container types",typeN,function(){go({v:"types"});},{last:true}),
     head("Your data"),
+    abRow(),
     srow("History of used-up items",usedN,function(){go({v:"used"});}),
     srow("Import a backup or Zwilling export",null,doImport),
     srow("Download a backup",null,doBackup,{last:true,sub:"Everything is saved on this phone only"}),
@@ -902,11 +918,54 @@ function doImport(){var inp=document.getElementById("import-input");inp.value=""
     var jobs=[];if(j&&j.photos)Object.keys(need).forEach(function(pid){var d=j.photos[pid];if(typeof d==="string"&&d.indexOf("data:image/")===0)jobs.push(fetch(d).then(function(r){return r.blob();}).then(function(b){return putPhoto(pid,b);}).catch(function(){}));});
     Promise.all(jobs).then(function(){if(!n){toast("Nothing new in that file.");return;}if(save())toast("Imported "+n+(skip?", skipped "+skip+" already here":"")+".");show(cur);});
   },function(){toast("That file couldn't be read.");});};inp.click();}
-function doBackup(){var ids={};list().forEach(function(e){if(e.photo)ids[e.photo]=1;});var photos={};
-  Promise.all(Object.keys(ids).map(function(id){return getPhoto(id).then(function(b){if(!b)return;return new Promise(function(res){var fr=new FileReader();fr.onload=function(){photos[id]=fr.result;res();};fr.onerror=function(){res();};fr.readAsDataURL(b);});});})).then(function(){
-    var blob=new Blob([JSON.stringify({app:"vacuum-pack-tracker",version:2,savedAt:new Date().toISOString(),types:types,entries:list(),photos:photos})],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+// Everything in one file: items, container type names, and photos. Used by "Download a backup" and the automatic backup.
+function backupBlob(){var ids={};list().forEach(function(e){if(e.photo)ids[e.photo]=1;});var photos={};
+  return Promise.all(Object.keys(ids).map(function(id){return getPhoto(id).then(function(b){if(!b)return;return new Promise(function(res){var fr=new FileReader();fr.onload=function(){photos[id]=fr.result;res();};fr.onerror=function(){res();};fr.readAsDataURL(b);});});})).then(function(){
+    return new Blob([JSON.stringify({app:"vacuum-pack-tracker",version:2,savedAt:new Date().toISOString(),types:types,entries:list(),photos:photos})],{type:"application/json"});});}
+function doBackup(){backupBlob().then(function(blob){var url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download="vacuum-pack-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},4000);
     toast("Backup downloaded: "+pl(entries.size,"entry").replace("entrys","entries")+".");});}
+/* ---------- automatic backup ---------- */
+// The backup file is chosen once with the phone's own save dialog; after every change the app rewrites it (2 s later).
+// Chrome may forget the permission between visits; then it is "paused" until one tap on Allow.
+var ABKEY="vpt.backup",abHandle=null,abState="",abT=0;
+function abPrefs(){var d={on:false,name:"",last:""};try{var x=JSON.parse(localStorage.getItem(ABKEY)||"null");if(x)for(var k in d)if(k in x)d[k]=x[k];}catch(e){}return d;}
+function setAbPrefs(p){try{localStorage.setItem(ABKEY,JSON.stringify(p));}catch(e){}}
+function abSupported(){return typeof window.showSaveFilePicker==="function";}
+function hStore(m){return idb.transaction("handles",m).objectStore("handles");}
+function abGet(){if(abHandle)return Promise.resolve(abHandle);return new Promise(function(res){if(!idb)return res(null);try{var r=hStore("readonly").get("backup");r.onsuccess=function(){abHandle=r.result||null;res(abHandle);};r.onerror=function(){res(null);};}catch(e){res(null);}});}
+function abKeep(hd){abHandle=hd;if(!idb)return;try{var r=hStore("readwrite").put(hd,"backup");r.onerror=function(ev){if(ev&&ev.preventDefault)ev.preventDefault();};}catch(e){}}
+function abForget(){abHandle=null;if(idb)try{hStore("readwrite").delete("backup");}catch(e){}}
+function abSet(st){if(abState===st)return;abState=st;if(cur&&(cur.v==="list"||cur.v==="settings"))show(cur);}
+function abPerm(hd){return hd.queryPermission?hd.queryPermission({mode:"readwrite"}):Promise.resolve("granted");}
+function abWrite(){if(!abPrefs().on)return Promise.resolve();
+  return abGet().then(function(hd){if(!hd){abSet("paused");return;}
+    return abPerm(hd).then(function(st){if(st!=="granted"){abSet("paused");return;}
+      return backupBlob().then(function(blob){return hd.createWritable().then(function(w){return w.write(blob).then(function(){return w.close();});});})
+        .then(function(){var p=abPrefs();p.last=new Date().toISOString();setAbPrefs(p);if(abState==="ok"&&cur&&cur.v==="settings")show(cur);abSet("ok");});});
+  }).catch(function(){abSet("paused");});}
+function abSoon(){if(!abPrefs().on)return;clearTimeout(abT);abT=setTimeout(abWrite,2000);}
+function abStart(){
+  if(!abSupported()){toast("This browser can't keep a backup file up to date. Use Download a backup instead.");return;}
+  window.showSaveFilePicker({suggestedName:"vacuum-pack-backup.json",types:[{description:"Vacuum Pack backup",accept:{"application/json":[".json"]}}]}).then(function(hd){
+    abKeep(hd);setAbPrefs({on:true,name:hd.name||"vacuum-pack-backup.json",last:""});abState="";
+    return abWrite().then(function(){if(abState==="ok")toast("Automatic backup is on.");});
+  },function(err){if(!err||err.name!=="AbortError")toast("Couldn't set up the backup file. Try again.");});}
+function abAllow(){abGet().then(function(hd){if(!hd)return abStart();
+  (hd.requestPermission?hd.requestPermission({mode:"readwrite"}):Promise.resolve("granted")).then(function(st){if(st==="granted")abWrite();else toast("Backup is still paused. Chrome needs your OK to save the file.");},function(){abStart();});});}
+function abOff(){closeSheet();setAbPrefs({on:false,name:"",last:""});abForget();abState="";toast("Automatic backup is off. The file stays where it is.");show(cur);}
+function abMenu(){var p=abPrefs();
+  sheet([h("h2",{text:"Automatic backup"}),h("p",{text:"Saved to "+p.name+" after every change. To restore, use Import a backup and choose that file."}),
+    h("div",{style:"display:flex;flex-direction:column;gap:10px"},
+      h("button",{class:"btn line",type:"button",on:{click:function(){closeSheet();abStart();}}},"Save it somewhere else"),
+      h("button",{class:"btn line",type:"button",on:{click:abOff}},"Turn off"))]);}
+function abWhen(when){if(!when)return "";var d=new Date(when),t=d.toLocaleTimeString("en-CA",{hour:"numeric",minute:"2-digit"}),day=iso(d);return day===today()?t:nice(day)+", "+t;}
+function abRow(){var p=abPrefs();
+  if(!p.on)return abSupported()?srow("Automatic backup","Off",abStart,{sub:"Keep a copy on your phone, updated as you go"}):null;
+  if(abState==="paused")return srow("Automatic backup","Paused",abAllow,{sub:"Chrome needs your OK again. Tap to allow."});
+  return srow("Automatic backup","On",abMenu,{sub:"Saved to "+p.name+(p.last?" at "+abWhen(p.last):"")});}
+function abNote(){if(!abPrefs().on||abState!=="paused")return null;
+  return h("button",{class:"abnote",type:"button",on:{click:abAllow}},h("span",{text:"Backup paused. Chrome needs your OK to keep saving."}),h("b",{text:"Allow"}));}
 
 
 /* ---------- splash ---------- */
@@ -989,7 +1048,7 @@ function buildSplash(){
 }
 
 /* ---------- test hook: only with ?test=1 in the address ---------- */
-if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,frameCrop:frameCrop,byPlace:byPlace,calMonths:calMonths,camInfo:camInfo,rankCams:rankCams,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS,alertPrefs:alertPrefs,alertsBody:alertsBody,eggMatrix:eggMatrix,EGG_ADDR:EGG_ADDR};
+if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,abWrite:abWrite,frameCrop:frameCrop,byPlace:byPlace,calMonths:calMonths,camInfo:camInfo,rankCams:rankCams,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS,alertPrefs:alertPrefs,alertsBody:alertsBody,eggMatrix:eggMatrix,EGG_ADDR:EGG_ADDR};
 
 /* ---------- start ---------- */
 load();paintChrome();
@@ -1005,7 +1064,7 @@ load();paintChrome();
 window.addEventListener("pagehide",function(){try{if(form)sessionStorage.setItem("vpt.draft",JSON.stringify({form:form,scanMode:scanMode}));else sessionStorage.removeItem("vpt.draft");}catch(e){}});
 badge();alertsSync();
 if(window.matchMedia){try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintChrome);}catch(e){}}
-openDB().then(loadPhotos).then(function(){if(cur.v==="list"||cur.v==="used"||cur.v==="item")show(cur);});
+openDB().then(loadPhotos).then(function(){if(cur.v==="list"||cur.v==="used"||cur.v==="item")show(cur);abWrite();});
 if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist().catch(function(){});}catch(e){}}
 if("serviceWorker" in navigator&&location.protocol==="https:"||location.hostname==="localhost"){try{navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}}
 })();

@@ -145,3 +145,11 @@ People do not open a freezer list every day, so the app has to speak up. Alerts 
 - **Notification wording (0.6.3):** one icon, the valve on the left; no picture on the right. The title says only how many and when, such as "3 things to use today" or "1 thing to use by Sunday", so it never gets cut off. Names go in the body, one per line, at most five, then "2 more". If things fall on different days, the title counts the soonest day and the rest is one last line, such as "1 more by Sunday". Past date, on Mondays: "2 things are past date", names below. Whether the unopened notification keeps the line breaks needs checking on the phone.
 - **Why a service:** the first plan used a private GitHub repository and a key pasted into the app, which only the owner could have used. A small shared service (`alerts/`, a Cloudflare Worker) lets anyone turn alerts on with one tap.
 - The Alerts row stays hidden until the service's address is set in the app (`ALERTS_URL`).
+
+## List header (0.8.0)
+
+The header is the bag from the opening screen: its grey, its embossed diamond lines, and its seal line along the bottom edge, so it reads as a separate area from the list. The title is the full name, "Vacuum Pack Tracker", at 26 so it fits beside Settings on a 360-wide phone. Below it, three figures in rounded boxes, filled like the opening screen's label: items; past date (red only when there is one); and the time to the next item due ("5 days to next", "4 weeks to next", "Today", or a dash when nothing is sealed). In dark mode the bag and boxes use the dark set.
+
+## Automatic backup (0.8.0)
+
+Settings, Your data: "Automatic backup". The first tap opens the phone's own save dialog once; from then on the app rewrites that one file after every change, with the same content as "Download a backup", so "Import a backup" restores it. The row says where it saves and when it last did. Tapping it when on offers "Save it somewhere else" and "Turn off". If Chrome stops allowing the write between visits, the row says "Paused" and the list shows a dark note under the figures, "Backup paused. Chrome needs your OK to keep saving.", with a small light "Allow" button; one tap carries on. The note is ink, not red: red stays for past date. Browsers without the save dialog don't show the row.

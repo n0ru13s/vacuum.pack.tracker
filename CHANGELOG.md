@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 (2026-12-05)
+
+- A new list header: the bag's diamond texture and seal line from the opening screen, the full name, and three figures in boxes: items, past date, and the time to the next one due.
+- Automatic backup. Choose a file once in Settings; after every change the app rewrites it. If Chrome needs permission again, the list shows "Backup paused" with an Allow button.
+
 ## 0.7.1 (2026-12-05)
 
 - Moving something with a container code to the cupboard asks whether it's out of its container. "Yes, it's out" lets go of the code, so the bag or container can be scanned for something new. "No, still sealed" keeps it. Changing "Where" in the edit form doesn't ask; the × beside the container does the same there.

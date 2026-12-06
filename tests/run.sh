@@ -12,6 +12,8 @@ echo "== Flows =="
 python3 tests/smoke_test.py || status=1
 echo "== Scanner =="
 python3 tests/scan_test.py || status=1
+echo "== Header and backup =="
+python3 tests/backup_test.py || status=1
 echo "== Alerts service =="
 python3 tests/alerts_test.py || status=1
 echo "== Alerts in the app =="
