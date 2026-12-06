@@ -23,7 +23,7 @@ Everything stays on the phone, with one exception: when alerts are on, the alert
 - Alerts: `localStorage` key `vpt.alerts` (`on`, `id`, `lead`, `slot`, `upcoming`, `past`). The `id` is a random string that stands for this phone at the service. A copy of the sealed items for the offline worker lives in the browser cache `vpt-data`; `sw.js` must not delete it when clearing old caches.
 - Settings: `localStorage` keys `vpt.theme` (`light` or `dark`; absent means match the phone), `vpt.splash` (`0` turns the opening screen off), and `vpt.lastLoc` (the last location chosen).
 - For the length of a visit only (`sessionStorage`): `vpt.onSplash` marks that the opening screen is showing, and `vpt.draft` holds a half-filled form across a refresh. The current screen is kept in `history.state`.
-- Photos: IndexedDB database `vpt`, store `photos`, JPEG blobs at 960 by 720 (4:3), keyed by photo id.
+- Photos: IndexedDB database `vpt`, store `photos`, JPEG blobs at 960 by 720 (4:3), keyed by photo id. They are taken in the app's own camera (the `photo` screen), cropped to the 4:3 frame shown on screen.
 
 Entry fields: `id`, `name`, `amount`, `notes`, `location`, `packed`, `useBy` (dates as `YYYY-MM-DD`), `photo`, `code`, `size`, `tp`, `qr`, `status` (`active` or `used`), `usedOn`, `modified`, `source`.
 
@@ -64,7 +64,7 @@ This starts a local server and runs the test files in a phone-sized browser:
 
 - `tests/logic_test.py` checks the date, code, and import logic directly, through a hook that only exists when the address ends in `?test=1`.
 - `tests/smoke_test.py` walks through the main flows: splash, settings, theme, import (JSON and CSV), scanning by typed code, swipes, undo, move, add, history, renaming a type, backup, dark mode, and reduced motion.
-- `tests/scan_test.py` checks which camera is chosen, and scans a real container code shown by a stand-in camera.
+- `tests/scan_test.py` checks which camera is chosen, scans a real container code shown by a stand-in camera, and takes an item photo through the 4:3 frame.
 - `tests/alerts_test.py` loads the alerts service in the browser with stand-in storage and a stand-in push service.
 - `tests/alerts_app_test.py` covers the alert wording, the Alerts screens, exactly what is sent to the service, and a real nudge delivered to the offline worker. That last part needs the full Chromium (`channel="chromium"`), which `playwright install chromium` provides.
 - `tests/fixtures.py` builds made-up sample data with dates relative to today, so the tests do not go stale.
