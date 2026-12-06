@@ -21,7 +21,8 @@ Two other directions were mocked up and set aside: "Countdown" (dark, built arou
 
 ## List
 
-- The list is the product, so it starts at the top. A one-line summary replaces count tiles.
+- The list is the product, so it starts right under the header. Since 0.8.0 the header carries three figure boxes (see "List header" below); they replaced the one-line summary.
+- Each section heading has its count right beside it, Past date included (in red). Counts stay away from the right edge so they aren't read as part of the days-left column.
 - Section headings are bold capitals, so the places read as the structure of the list.
 - Past-date items are pinned first. Everything else is grouped by where it is stored: Cupboard, Fridge, Freezer.
 - Each row: a 4:3 thumbnail, the name on one line (cut off with an ellipsis), the amount beneath when there is one, the container code as an outlined tag in its own column, and the time left as a single number on the right.
