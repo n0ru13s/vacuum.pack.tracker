@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.9 (2026-12-05)
+
+- The "Past date" section is sorted by place, in the same order as the rest of the list (cupboard, fridge, freezer), then by date. It was by date only.
+
 ## 0.6.8 (2026-12-05)
 
 - Fixed: an item set to keep for 3 months showed "2 months" left. Months are now counted on the calendar, the same way the use-by date is set.

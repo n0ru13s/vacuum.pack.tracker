@@ -270,7 +270,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.6.8", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.6.9", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -441,6 +441,9 @@ function section(title,items,o){o=o||{};var f=document.createDocumentFragment();
   items.forEach(function(e,i){f.appendChild(row(e,{last:i===items.length-1,loc:o.loc,used:o.used,swipe:o.swipe}));});return f;}
 function head(title){return h("h2",{class:"sec"},h("span",{text:title}));}
 function byDate(a,b){return a.useBy<b.useBy?-1:a.useBy>b.useBy?1:(a.name||"").localeCompare(b.name||"");}
+// Past date items: in the same order of places as the rest of the list (cupboard, fridge, freezer, others, none), then by date.
+function byPlace(a,b){var r=function(e){var i=LOCS.indexOf(e.location);return i>=0?i:e.location?LOCS.length:LOCS.length+1;};
+  return (r(a)-r(b))||(r(a)===LOCS.length?(a.location||"").localeCompare(b.location||""):0)||byDate(a,b);}
 function vList(){
   var act=active().sort(byDate),past=act.filter(function(e){return left(e)<0;}),ok=act.filter(function(e){return left(e)>=0;}),soon=ok.filter(function(e){return left(e)<=SOON;});
   var sum=h("p",{class:"summary"});
@@ -451,7 +454,7 @@ function vList(){
   var sc=h("div",{class:"scroll pad-bar"});
   sc.addEventListener("scroll",closeOpenRow,{passive:true});
   if(!act.length)sc.appendChild(h("div",{class:"empty",text:list().length?"Everything has been used up. Scan a code or add an item to start again.":"Scan a code or add an item to start. To bring in your Zwilling items, tap the gear at the top right and choose Import."}));
-  if(past.length)sc.appendChild(section("Past date",past,{red:true,loc:true,swipe:true}));
+  if(past.length)sc.appendChild(section("Past date",past.slice().sort(byPlace),{red:true,loc:true,swipe:true}));
   var locs=LOCS.slice();ok.forEach(function(e){if(e.location&&locs.indexOf(e.location)<0)locs.push(e.location);});
   locs.forEach(function(l){var it=ok.filter(function(e){return e.location===l;});if(it.length)sc.appendChild(section(l,it,{swipe:true}));});
   var none=ok.filter(function(e){return !e.location;});if(none.length)sc.appendChild(section("Elsewhere",none,{swipe:true}));
@@ -921,7 +924,7 @@ function buildSplash(){
 }
 
 /* ---------- test hook: only with ?test=1 in the address ---------- */
-if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,calMonths:calMonths,camInfo:camInfo,rankCams:rankCams,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS,alertPrefs:alertPrefs,alertsBody:alertsBody,eggMatrix:eggMatrix,EGG_ADDR:EGG_ADDR};
+if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,byPlace:byPlace,calMonths:calMonths,camInfo:camInfo,rankCams:rankCams,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS,alertPrefs:alertPrefs,alertsBody:alertsBody,eggMatrix:eggMatrix,EGG_ADDR:EGG_ADDR};
 
 /* ---------- start ---------- */
 load();paintChrome();
