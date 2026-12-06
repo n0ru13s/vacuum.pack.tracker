@@ -112,7 +112,10 @@ with sync_playwright() as p:
     pg.go_back()
     pg.wait_for_timeout(400)
     check("import: rows in the list", pg.locator(".row").count(), 2)
-    check("import: past-date section first", pg.locator(".sec").first.inner_text().strip().upper(), "PAST DATE")
+    check("import: past-date section first", pg.locator(".sec span").first.inner_text().strip().upper(), "PAST DATE")
+    # Counts sit beside each heading, Past date included, not over the column of days left.
+    check("list: past date has its count", pg.inner_text(".sec.red .n"), "1")
+    check("list: count beside the heading", pg.evaluate("(() => { const h = document.querySelector('.sec'), t = h.children[0].getBoundingClientRect(), n = h.children[1].getBoundingClientRect(); return n.left - t.right < 20; })()"), True)
     dark = pg.locator(".row:has-text('Sample - Dark Roast')")
     check("list: the code shows as a tag", dark.locator(".tag").inner_text(), "AAA1")
     check("list: 20 days reads as weeks", dark.locator(".cnt").inner_text().split(), ["2", "weeks"])

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2 (2026-12-06)
+
+- Section counts sit beside each heading instead of at the far right, where they lined up with the days-left column. "Past date" now has its count too, in red.
+
 ## 0.8.1 (2026-12-05)
 
 - Chrome on Android asks for permission again each visit, so the backup isn't fully automatic. Renamed it "Backup file". Opening the app no longer asks anything; only after a change that couldn't be saved does the list show "Not backed up since …" with a Back up button. "Download a backup" is now "Download a copy".

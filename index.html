@@ -71,9 +71,10 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 .summary{margin:0;color:var(--muted)}
 .summary b{color:var(--red);font-weight:600}
 .icon-btn{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;flex:none}
-.sec{margin:0;padding:16px 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--ink);display:flex;justify-content:space-between}
+.sec{margin:0;padding:16px 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--ink);display:flex;gap:8px}
 .sec.red{color:var(--red)}
-.sec .n{color:var(--muted)}
+.sec .n{color:var(--muted);font-weight:500}
+.sec.red .n{color:var(--red)}
 .row{display:block;width:100%;text-align:left}
 .rc{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line)}
 .rc.last{border-bottom:0}
@@ -296,7 +297,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.8.1", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.8.2", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -470,7 +471,7 @@ function row(e,o){o=o||{};var n=left(e),sub=[],cnt,p;
     h("button",{class:"act used",type:"button",tabindex:"-1","aria-label":"Used it up: "+(e.name||"item")},svg(I.check,{s:20,w:2.2}),"Used it up"),btn);
   attachSwipe(wrap,btn,e);return wrap;}
 function section(title,items,o){o=o||{};var f=document.createDocumentFragment();
-  f.appendChild(h("h2",{class:"sec"+(o.red?" red":"")},h("span",{text:title}),o.red?null:h("span",{class:"n mono",text:String(items.length)})));
+  f.appendChild(h("h2",{class:"sec"+(o.red?" red":"")},h("span",{text:title}),h("span",{class:"n mono",text:String(items.length)})));
   items.forEach(function(e,i){f.appendChild(row(e,{last:i===items.length-1,loc:o.loc,used:o.used,swipe:o.swipe}));});return f;}
 function head(title){return h("h2",{class:"sec"},h("span",{text:title}));}
 function byDate(a,b){return a.useBy<b.useBy?-1:a.useBy>b.useBy?1:(a.name||"").localeCompare(b.name||"");}
