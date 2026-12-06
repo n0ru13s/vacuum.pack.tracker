@@ -1,6 +1,6 @@
 // Alert wording, shared with the page.
 importScripts("alerts.js");
-const CACHE = "vpt-v24";
+const CACHE = "vpt-v25";
 const SHELL = ["./", "index.html", "vendor/jsqr.js", "manifest.webmanifest", "icons/valve-192.png", "icons/valve-512.png", "icons/valve-badge.png", "alerts.js"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
