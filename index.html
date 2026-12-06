@@ -240,6 +240,13 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 .grp .seg button{font-size:14px;white-space:nowrap;padding:0 6px}
 .srow .sl{flex:1}
 .sblock .sbt{display:flex;align-items:center}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#sheet p.plain{color:var(--ink);font-size:15px;line-height:1.45}
+.fcard{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:var(--label);border:1px solid var(--label-edge)}
+.fcard .ft{display:flex;flex-direction:column;min-width:0}
+.fcard b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard .ft span{font-size:13px;color:var(--muted)}
+.fmenu{border-top:1px solid var(--line)}
 .foot{margin:28px 0 8px;font-size:13px;color:var(--muted);text-align:center;line-height:1.6}
 .srow{width:100%;min-height:56px;padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left}
 .srow.last{border-bottom:0}
@@ -312,7 +319,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.9.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.9.1", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -982,20 +989,31 @@ function abStart(){
   },function(err){if(!err||err.name!=="AbortError")toast("Couldn't set up the backup file. Try again.");});}
 function abAllow(){abGet().then(function(hd){if(!hd)return abStart();
   (hd.requestPermission?hd.requestPermission({mode:"readwrite"}):Promise.resolve("granted")).then(function(st){if(st==="granted")abWrite();else toast("Not backed up. Chrome needs your OK to save the file.");},function(){abStart();});});}
-function abOff(){closeSheet();setAbPrefs({on:false,name:"",last:"",dirty:false});abForget();abState="";toast("Backup file is off. The file stays where it is.");show(cur);}
-function abMenu(){var p=abPrefs();
-  sheet([h("h2",{text:"Backup file"}),h("p",{text:"Saved to "+p.name+" after every change. To restore, use Import a backup and choose that file."}),
-    h("div",{style:"display:flex;flex-direction:column;gap:10px"},
-      h("button",{class:"btn line",type:"button",on:{click:function(){closeSheet();abStart();}}},"Save it somewhere else"),
-      h("button",{class:"btn line",type:"button",on:{click:abOff}},"Turn off"))]);}
+function abOff(){closeSheet();clearTimeout(abT);setAbPrefs({on:false,name:"",last:"",dirty:false});abForget();abState="";toast("Backup file is off. The file stays where it is.");show(cur);}
+// One sheet for the backup file, on or off. The switch beside the title turns it on (opening the phone's save screen) or off.
+function abSheet(){var p=abPrefs(),on=p.on;
+  var sw=h("button",{class:"switch",type:"button",role:"switch","aria-checked":String(on),"aria-label":"Backup file"},h("i"));
+  sw.addEventListener("click",function(){if(on)abOff();else{closeSheet();abStart();}});
+  var top=h("div",{class:"shead"},h("h2",{text:"Backup file"}),sw);
+  if(!on)return sheet([top,
+    h("p",{class:"plain",text:"Keep a copy of everything, photos included, in a file on your phone. It\u2019s updated after every change, so you can get it all back if the app\u2019s data is ever cleared."}),
+    h("p",{text:"Turning it on opens your phone\u2019s save screen to choose where the file goes."})]);
+  var unsaved=abUnsaved(),menu=h("div",{class:"menu fmenu"});
+  if(unsaved)menu.appendChild(h("button",{type:"button",on:{click:function(){closeSheet();abAllow();}}},"Back up now",svg(I.chev,{s:16,w:2.2})));
+  menu.appendChild(h("button",{type:"button",on:{click:function(){closeSheet();abStart();}}},"Save it somewhere else",svg(I.chev,{s:16,w:2.2})));
+  sheet([top,
+    h("div",{class:"fcard"},svg(I.bfile,{s:22,w:1.7}),h("span",{class:"ft"},h("b",{text:p.name}),h("span",{text:unsaved?abSince():p.last?"Saved "+abSaved(p.last):"Not saved yet"}))),
+    h("p",{text:"Updated after every change. To restore it, use Import a backup and choose this file."}),menu]);}
+// "today at 12:59 a.m.", or "Dec 3 at 12:59 a.m."
+function abSaved(when){var d=new Date(when),day=iso(d),t=d.toLocaleTimeString("en-CA",{hour:"numeric",minute:"2-digit"});return (day===today()?"today":nice(day))+" at "+t;}
 // "10:21 p.m." today, otherwise the date.
 function abWhen(when){if(!when)return "";var d=new Date(when),day=iso(d);return day===today()?d.toLocaleTimeString("en-CA",{hour:"numeric",minute:"2-digit"}):nice(day);}
 function abSince(){var l=abPrefs().last;return l?"Not backed up since "+abWhen(l):"Not backed up yet";}
 function abUnsaved(){var p=abPrefs();return p.on&&(abState==="unsaved"||(abState!=="ok"&&p.dirty));}
 function abRow(){var p=abPrefs();
-  if(!p.on)return abSupported()?srow("Backup file","Off",abStart,{icon:"bfile",sub:"Keep a copy on your phone, saved as you go"}):null;
-  if(abUnsaved())return srow("Backup file","Not saved",abAllow,{icon:"bfile",sub:abSince()+". Tap to back up."});
-  return srow("Backup file","On",abMenu,{icon:"bfile",sub:p.name+(p.last?", saved "+abWhen(p.last):"")});}
+  if(!p.on)return abSupported()?srow("Backup file","Off",abSheet,{icon:"bfile",sub:"Keep a copy on your phone, saved as you go"}):null;
+  if(abUnsaved())return srow("Backup file","Not saved",abSheet,{icon:"bfile",sub:abSince()});
+  return srow("Backup file","On",abSheet,{icon:"bfile",sub:p.name+(p.last?", saved "+abWhen(p.last):"")});}
 function abNote(){if(!abUnsaved())return null;
   return h("button",{class:"abnote",type:"button",on:{click:abAllow}},h("span",null,h("strong",{text:abSince()})),h("b",{text:"Back up"}));}
 

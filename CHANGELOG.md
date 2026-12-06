@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1 (2026-12-06)
+
+- A cleaner Backup file sheet with an on/off switch. The Settings row always opens it: when off it explains what the backup does before anything happens; when on it shows the file and when it was saved, with "Save it somewhere else" (and "Back up now" when a change is waiting).
+
 ## 0.9.0 (2026-12-06)
 
 - Settings rearranged into three groups on cards (Your items, Keeping things safe, Look), with icons, plain values, and version and licence in a line at the bottom.
