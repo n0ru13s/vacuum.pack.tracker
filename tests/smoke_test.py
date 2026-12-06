@@ -155,6 +155,20 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
     check("move: item is now in the fridge", pg.locator(".row .sub").first.inner_text(), "Fridge")
 
+    # Moving a coded item to the cupboard asks if it's out of its container. "Still sealed" keeps the code.
+    swipe(pg, pg.locator(".swipe").first, 160)
+    pg.click("#sheet >> text=Cupboard")
+    check("cupboard: asks about the container", pg.inner_text("#sheet h2"), "Is it out of its container?")
+    check("cupboard: names the code", pg.inner_text("#sheet .tag"), "BBB2")
+    pg.click("#sheet >> text=No, still sealed")
+    pg.wait_for_timeout(500)
+    e2 = pg.evaluate("JSON.parse(localStorage.getItem('vpt.v2')).find(e => e.name === 'Sample - Light Roast')")
+    check("cupboard: still sealed moves it and keeps the code", [e2["location"], e2["code"]], ["Cupboard", "BBB2"])
+    # Back to the fridge without a question; the rest of the walkthrough expects it there.
+    swipe(pg, pg.locator(".swipe").first, 160)
+    pg.click("#sheet >> text=Fridge")
+    pg.wait_for_timeout(500)
+
     # The freed container opens the add form with the container filled in.
     pg.click("text=Scan a code")
     pg.wait_for_timeout(500)

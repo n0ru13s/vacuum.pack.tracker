@@ -107,6 +107,16 @@ with sync_playwright() as p:
         got = pg.evaluate("(document.querySelector('.scan-msg') || {}).innerText || ''")
     check("scan: reading the code from the camera opens the item", got, "Sample - Dark Roast")
     check("scan: the camera is let go after", pg.evaluate("[...document.querySelectorAll('video')].every(v => !v.srcObject || v.srcObject.getTracks().every(t => t.readyState === 'ended'))"), True)
+    # Moving to the cupboard and saying it's out of its container frees the code.
+    pg.goto(URL); pg.wait_for_selector(".swipe")
+    pg.click("text=Sample - Dark Roast"); pg.click("button:has-text('Move')")
+    pg.click("#sheet >> text=Cupboard")
+    pg.click("#sheet >> text=Yes, it's out"); pg.wait_for_timeout(500)
+    e1 = pg.evaluate("JSON.parse(localStorage.getItem('vpt.v2'))[0]")
+    check("cupboard: it's out moves it and lets go of the code", [e1["location"], e1["code"], e1["size"], e1["tp"], e1["qr"]], ["Cupboard", "", "", "", ""])
+    check("cupboard: says the code is free", pg.inner_text("#toast"), "Moved to the cupboard. AAA1 is free.")
+    # Put it back for the photo checks below.
+    pg.evaluate("e => localStorage.setItem('vpt.v2', JSON.stringify([e]))", ENTRY)
     # Taking an item photo in the app's camera, from the add form.
     pg.goto(URL); pg.click("text=Add manually"); pg.wait_for_selector("text=Take photo")
     pg.click(".pacts >> text=Take photo")
