@@ -174,6 +174,19 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 .scan-msg b{font-size:18px;font-weight:600}
 .scan-msg span{font-size:15px;color:#E2E2DC}
 .scan-bot{position:absolute;left:24px;right:24px;bottom:28px;z-index:2}
+/* Photo camera: a full-width 4:3 window; only what is inside it is saved. */
+.pframe{position:absolute;left:0;right:0;top:calc(44% - 37.5vw);height:75vw;box-shadow:0 0 0 2000px rgba(0,0,0,.62);border-top:1.5px solid rgba(255,255,255,.9);border-bottom:1.5px solid rgba(255,255,255,.9);pointer-events:none}
+.pframe i{position:absolute;background:rgba(255,255,255,.28)}
+.pframe i:nth-child(1){left:33.33%;top:0;bottom:0;width:1px}.pframe i:nth-child(2){left:66.66%;top:0;bottom:0;width:1px}
+.pframe i:nth-child(3){top:33.33%;left:0;right:0;height:1px}.pframe i:nth-child(4){top:66.66%;left:0;right:0;height:1px}
+.pmsg{position:absolute;left:24px;right:24px;bottom:calc(56% + 37.5vw + 16px);text-align:center;display:flex;flex-direction:column;gap:4px;z-index:2}
+.pmsg b{font-size:18px;font-weight:600}.pmsg span{font-size:15px;color:#E2E2DC}
+.shutter{position:absolute;left:50%;bottom:64px;width:76px;height:76px;margin-left:-38px;border-radius:50%;border:4px solid #fff;padding:4px;background:transparent;z-index:2}
+.shutter::after{content:"";display:block;width:100%;height:100%;border-radius:50%;background:#fff}
+.shutter:active::after{transform:scale(.92)}
+.shutter[disabled]{opacity:.4}
+.pick{position:absolute;left:0;right:0;bottom:22px;text-align:center;z-index:2}
+.pick button{color:#fff;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:8px 12px}
 .scan-bot button{width:100%;height:56px;border:1.5px solid #fff;border-radius:28px;background:rgba(0,0,0,.4);color:#fff;font-weight:600}
 
 /* sheets */
@@ -262,7 +275,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <div id="app"></div>
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status" hidden></div>
-<input type="file" id="photo-input" accept="image/*" capture="environment" hidden>
+<input type="file" id="photo-input" accept="image/*" hidden>
 <input type="file" id="import-input" accept=".json,.csv,application/json,text/csv" hidden>
 
 <script src="vendor/jsqr.js"></script>
@@ -270,7 +283,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.6.9", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.7.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -353,7 +366,13 @@ function makePhoto(file){return new Promise(function(res,rej){var url=URL.create
   img.onload=function(){var W=960,H=720,cv=document.createElement("canvas");cv.width=W;cv.height=H;var sw=img.naturalWidth,sh=img.naturalHeight,r=Math.max(W/sw,H/sh),cw=W/r,ch=H/r;
     cv.getContext("2d").drawImage(img,(sw-cw)/2,(sh-ch)/2,cw,ch,0,0,W,H);URL.revokeObjectURL(url);cv.toBlob(function(b){b?res(b):rej();},"image/jpeg",.78);};
   img.onerror=function(){URL.revokeObjectURL(url);rej();};img.src=url;});}
-function takePhoto(cb){var inp=document.getElementById("photo-input");inp.value="";inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;
+// The item photo is taken in the app's own camera (the "photo" screen), framed in a 4:3 window. cb gets the photo id
+// once the screen it was called from is showing again.
+var photoCb=null,photoAfter=null;
+function takePhoto(cb){photoCb=cb;go({v:"photo"});}
+function photoDone(id){var cb=photoCb;photoCb=null;photoAfter=function(){if(cb)cb(id);};back();}
+// A photo from the phone's library, cropped to 4:3 from the middle.
+function pickPhoto(cb){var inp=document.getElementById("photo-input");inp.value="";inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;
   makePhoto(f).then(function(b){var id=uid();return putPhoto(id,b).then(function(){cb(id);});},function(){toast("That photo couldn't be opened. Try again.");});};inp.click();}
 
 /* ---------- navigation ---------- */
@@ -365,12 +384,13 @@ function show(st,dir){
   stopScan();openRow=null;cur=st||{v:"list",d:0};
   if(cur.v==="item"&&!entries.has(cur.id)){cur={v:"list",d:depth};history.replaceState(cur,"");}
   if(cur.v==="form"&&!form){cur={v:"list",d:depth};history.replaceState(cur,"");}
-  var el=({list:vList,used:vUsed,item:vItem,form:vForm,scan:vScan,settings:vSettings,types:vTypes,alerts:vAlerts})[cur.v](cur);
+  var el=({list:vList,used:vUsed,item:vItem,form:vForm,scan:vScan,photo:vPhoto,settings:vSettings,types:vTypes,alerts:vAlerts})[cur.v](cur);
   var olds=Array.prototype.slice.call(app.children);
   app.appendChild(el);
   if(dir&&olds.length&&!REDUCE){var o=olds.pop();olds.forEach(function(x){x.remove();});el.classList.add("in-"+dir);o.classList.add("out-"+dir);o.style.pointerEvents="none";setTimeout(function(){o.remove();},210);setTimeout(function(){el.classList.remove("in-"+dir);},260);}
   else olds.forEach(function(x){x.remove();});
   if(el._after)el._after();
+  if(photoAfter&&cur.v!=="photo"){var pa=photoAfter;photoAfter=null;pa();}
 }
 
 /* ---------- container text ---------- */
@@ -766,10 +786,50 @@ function probeCams(md){return md.enumerateDevices().then(function(ds){var out=[]
   return vids.reduce(function(p,d){return p.then(function(){return md.getUserMedia({video:{deviceId:{exact:d.deviceId}},audio:false}).then(function(s){var t=s.getVideoTracks()[0];
     try{out.push(camInfo(d.deviceId,t.label||d.label,t.getCapabilities?t.getCapabilities():{},t.getSettings?t.getSettings():{}));}catch(e){}
     s.getTracks().forEach(function(x){x.stop();});},function(){});});},Promise.resolve()).then(function(){return out;});});}
+// Opens the back camera, the way Scanbot's scanner does: a full HD picture, not cropped or scaled by Chrome,
+// and no focus or zoom settings. The first time, it looks at every camera and keeps the main one.
+function openCam(){var md=navigator.mediaDevices,size={width:{ideal:1920},height:{ideal:1080},resizeMode:"none"};
+  function open(id){return md.getUserMedia({video:Object.assign(id?{deviceId:{exact:id}}:{facingMode:{ideal:"environment"}},size),audio:false});}
+  return open(camId).catch(function(){camId="";return open("");}).then(function(s){
+    if(camProbed||!md.enumerateDevices)return s;
+    s.getTracks().forEach(function(t){t.stop();});
+    return probeCams(md).then(function(list){camProbed=true;camId=rankCams(list);return open(camId).catch(function(){camId="";return open("");});});});}
+// Which part of the camera picture is inside the frame. The picture fills the screen (object-fit: cover), so it is
+// scaled and its edges are cut off; work back from the frame on screen to pixels in the picture.
+function frameCrop(ew,eh,vw,vh,fx,fy,fw,fh){var k=Math.max(ew/vw,eh/vh),ox=(ew-vw*k)/2,oy=(eh-vh*k)/2;
+  var sx=(fx-ox)/k,sy=(fy-oy)/k,sw=fw/k,sh=fh/k;sx=Math.max(0,sx);sy=Math.max(0,sy);sw=Math.min(sw,vw-sx);sh=Math.min(sh,vh-sy);
+  return {x:Math.round(sx),y:Math.round(sy),w:Math.round(sw),h:Math.round(sh)};}
+function lightBtn(){var b=h("button",{class:"dark-btn",type:"button","aria-pressed":"false",hidden:true},svg(I.bolt,{s:20,fill:"currentColor"}),"Light");
+  b.addEventListener("click",function(){var on=b.getAttribute("aria-pressed")!=="true";if(!track)return;track.applyConstraints({advanced:[{torch:on}]}).then(function(){b.setAttribute("aria-pressed",String(on));},function(){b.hidden=true;});});return b;}
+function vPhoto(){
+  if(!photoCb)setTimeout(back,0); /* opened by a refresh, with nothing waiting for the photo */
+  var video=h("video",{playsinline:true});video.muted=true;var frame=h("div",{class:"pframe","aria-hidden":"true"},h("i"),h("i"),h("i"),h("i")),
+    t1=h("b",{text:"Frame the food or its package"}),t2=h("span",{text:"Only what's inside the frame is saved"}),light=lightBtn(),
+    snap=h("button",{class:"shutter",type:"button","aria-label":"Take the photo",disabled:true});
+  snap.addEventListener("click",function(){
+    if(!stream||!video.videoWidth||snap.disabled)return;snap.disabled=true;
+    var er=video.getBoundingClientRect(),fr=frame.getBoundingClientRect(),c=frameCrop(er.width,er.height,video.videoWidth,video.videoHeight,fr.left-er.left,fr.top-er.top,fr.width,fr.height);
+    var cv=document.createElement("canvas");cv.width=960;cv.height=720;cv.getContext("2d").drawImage(video,c.x,c.y,c.w,c.h,0,0,960,720);
+    if(navigator.vibrate)navigator.vibrate(30);
+    cv.toBlob(function(b){if(!b){snap.disabled=false;toast("That photo couldn't be saved. Try again.");return;}var id=uid();putPhoto(id,b).then(function(){photoDone(id);});},"image/jpeg",.78);});
+  var v=h("div",{class:"view scan"},video,frame,
+    h("div",{class:"nav"},h("button",{class:"dark-btn",type:"button","aria-label":"Close the camera",on:{click:back}},svg(I.x,{w:2.2})),light),
+    h("div",{class:"pmsg"},t1,t2),snap,
+    h("div",{class:"pick"},h("button",{type:"button",on:{click:function(){pickPhoto(photoDone);}}},"Choose from photos")));
+  v._after=function(){
+    if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){t1.textContent="The camera isn't available here";t2.textContent="Choose a photo you've already taken instead.";return;}
+    openCam().then(function(s){
+      if(cur.v!=="photo"){s.getTracks().forEach(function(t){t.stop();});return;}
+      stream=s;track=s.getVideoTracks()[0];video.srcObject=s;var p=video.play();if(p&&p.catch)p.catch(function(){});
+      try{var caps=track.getCapabilities?track.getCapabilities():{};if(caps.torch)light.hidden=false;}catch(e){}
+      var ready=function(){if(video.videoWidth)snap.disabled=false;else setTimeout(ready,100);};ready();
+    },function(){t1.textContent="The camera is blocked";t2.textContent="Allow camera access for this site in Chrome's site settings, or choose a photo instead.";});
+  };
+  return v;
+}
 function vScan(){
   var video=h("video",{playsinline:true});video.muted=true;var ret=h("div",{class:"reticle","aria-hidden":"true"}),t1=h("b",{text:"Point at the code"}),t2=h("span",{text:"On the label of a bag or the lid of a container"}),
-    light=h("button",{class:"dark-btn",type:"button","aria-pressed":"false",hidden:true},svg(I.bolt,{s:20,fill:"currentColor"}),"Light");
-  light.addEventListener("click",function(){var on=light.getAttribute("aria-pressed")!=="true";if(!track)return;track.applyConstraints({advanced:[{torch:on}]}).then(function(){light.setAttribute("aria-pressed",String(on));},function(){light.hidden=true;});});
+    light=lightBtn();
   var v=h("div",{class:"view scan"},video,ret,
     h("div",{class:"nav"},h("button",{class:"dark-btn",type:"button","aria-label":"Close the scanner",on:{click:back}},svg(I.x,{w:2.2})),light),
     h("div",{class:"scan-msg"},t1,t2),
@@ -777,15 +837,7 @@ function vScan(){
   v._after=function(){
     scanHold=false;
     if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){t1.textContent="The camera isn't available here";t2.textContent="Type the code printed beside the square instead.";return;}
-    // The same request as Scanbot: a full HD picture, not cropped or scaled by Chrome. No focus or zoom settings.
-    var md=navigator.mediaDevices,size={width:{ideal:1920},height:{ideal:1080},resizeMode:"none"};
-    function open(id){return md.getUserMedia({video:Object.assign(id?{deviceId:{exact:id}}:{facingMode:{ideal:"environment"}},size),audio:false});}
-    // The first time: open any back camera (that also asks for permission), let it go, look at every camera, then open the main one.
-    open(camId).catch(function(){camId="";return open("");}).then(function(s){
-      if(camProbed||!md.enumerateDevices)return s;
-      s.getTracks().forEach(function(t){t.stop();});
-      return probeCams(md).then(function(list){camProbed=true;camId=rankCams(list);return open(camId).catch(function(){camId="";return open("");});});
-    }).then(function(s){
+    openCam().then(function(s){
       if(cur.v!=="scan"){s.getTracks().forEach(function(t){t.stop();});return;}
       stream=s;track=s.getVideoTracks()[0];video.srcObject=s;var p=video.play();if(p&&p.catch)p.catch(function(){});
       try{var caps=track.getCapabilities?track.getCapabilities():{};if(caps.torch)light.hidden=false;}catch(e){}
@@ -808,7 +860,8 @@ function vScan(){
   };
   return v;
 }
-document.addEventListener("visibilitychange",function(){if(document.hidden&&cur.v==="scan"&&stream)back();});
+document.addEventListener("visibilitychange",function(){if(document.hidden&&cur.v==="scan"&&stream)back();
+  else if(cur.v==="photo"){if(document.hidden)stopScan();else if(!stream)show(cur);}});
 
 /* ---------- import / backup ---------- */
 function parseCSV(t){var rows=[],r=[],f="",q=false,i=0,c;
@@ -924,16 +977,16 @@ function buildSplash(){
 }
 
 /* ---------- test hook: only with ?test=1 in the address ---------- */
-if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,byPlace:byPlace,calMonths:calMonths,camInfo:camInfo,rankCams:rankCams,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS,alertPrefs:alertPrefs,alertsBody:alertsBody,eggMatrix:eggMatrix,EGG_ADDR:EGG_ADDR};
+if(/[?&]test=1(&|$)/.test(location.search))window.__vpt={parseQR:parseQR,frameCrop:frameCrop,byPlace:byPlace,calMonths:calMonths,camInfo:camInfo,rankCams:rankCams,splitCont:splitCont,addStop:addStop,nearestStop:nearestStop,keepLabel:keepLabel,fromZw:fromZw,parseCSV:parseCSV,kept:kept,early:early,contText:contText,STOPS:STOPS,parts:parts,dur:dur,LOCS:LOCS,alertPrefs:alertPrefs,alertsBody:alertsBody,eggMatrix:eggMatrix,EGG_ADDR:EGG_ADDR};
 
 /* ---------- start ---------- */
 load();paintChrome();
 (function(){
   var nav=(performance.getEntriesByType&&performance.getEntriesByType("navigation")[0])||{},fresh=!nav.type||nav.type==="navigate";
-  var st=history.state,known={list:1,used:1,item:1,form:1,scan:1,settings:1,types:1,alerts:1},onSplash=false,draft=null;
+  var st=history.state,known={list:1,used:1,item:1,form:1,scan:1,photo:1,settings:1,types:1,alerts:1},onSplash=false,draft=null;
   try{onSplash=sessionStorage.getItem("vpt.onSplash")==="1";draft=JSON.parse(sessionStorage.getItem("vpt.draft")||"null");sessionStorage.removeItem("vpt.draft");}catch(e){}
   if(fresh||!st||!known[st.v])st=null;
-  if(st&&draft&&draft.form&&(st.v==="form"||st.v==="scan")){form=draft.form;scanMode=draft.scanMode||"nav";}
+  if(st&&draft&&draft.form&&(st.v==="form"||st.v==="scan"||st.v==="photo")){form=draft.form;scanMode=draft.scanMode||"nav";}
   if(st){depth=st.d||0;show(st);}else{depth=0;history.replaceState({v:"list",d:0},"");show({v:"list",d:0});}
   if(splashOn()&&(!st||onSplash))buildSplash();else{try{sessionStorage.removeItem("vpt.onSplash");}catch(e){}}
 })();

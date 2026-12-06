@@ -56,6 +56,8 @@ An item with no photo keeps the photo area as an empty frame that takes a photo 
 
 4:3 landscape, the standard phone camera shape, used at every size so the preview on the form matches the item screen and the list.
 
+Photos are taken in the app's own camera, not the phone's camera app. A full-width 4:3 window sits over the camera picture, with the rest dimmed and faint thirds lines, so what is inside the window is exactly what is saved. Above it: "Frame the food or its package" and "Only what's inside the frame is saved", since the photo is as often the original package or the food as the bag. Below: a round shutter, and "Choose from photos" for one already taken (cropped to 4:3 from the middle). The Light button shows when the camera has one. The camera opens the same way as the scanner's.
+
 ## Splash
 
 The splash is the bag itself: the embossed diamond texture, the double seal line, and the red valve, with the name on a pale label laid out like the real Zwilling labels (a code square with a four-character code beneath, which is the version number).

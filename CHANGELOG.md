@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 (2026-12-05)
+
+- Item photos are taken in the app's own camera, framed in a 4:3 window, so what you see is what's saved. Before, the phone's camera app took the photo and the app cut the middle out afterwards, often losing the top and bottom. "Choose from photos" picks one already taken.
+
 ## 0.6.9 (2026-12-05)
 
 - The "Past date" section is sorted by place, in the same order as the rest of the list (cupboard, fridge, freezer), then by date. It was by date only.
