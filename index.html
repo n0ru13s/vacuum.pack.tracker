@@ -64,7 +64,7 @@ button{cursor:pointer;background:transparent;border:0;padding:0}
 .fig span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fig.red b,.fig.red span{color:var(--red)}
 .abnote{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;text-align:left;width:100%}
-.abnote span{flex:1}
+.abnote span{flex:1}.abnote strong{font-weight:600}
 .abnote b{flex:none;height:30px;padding:0 14px;border-radius:15px;background:var(--bg);color:var(--ink);font-weight:600;display:inline-flex;align-items:center}
 .top-row{display:flex;justify-content:space-between;align-items:center}
 h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}
@@ -296,7 +296,7 @@ h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 <script>
 (function(){
 "use strict";
-var VERSION="0.8.0", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
+var VERSION="0.8.1", KEY="vpt.v2", TKEY="vpt.types", LKEY="vpt.lastLoc", THKEY="vpt.theme", SPKEY="vpt.splash", DAY=86400000, SOON=7;
 var LOCS=["Cupboard","Fridge","Freezer"], SIZES={s:"Small",m:"Medium",l:"Large",xl:"Extra large"};
 var entries=new Map(), types={}, photoURL={}, cur={v:"list"}, form=null;
 var app=document.getElementById("app");
@@ -575,7 +575,7 @@ function vSettings(){
     abRow(),
     srow("History of used-up items",usedN,function(){go({v:"used"});}),
     srow("Import a backup or Zwilling export",null,doImport),
-    srow("Download a backup",null,doBackup,{last:true,sub:"Everything is saved on this phone only"}),
+    srow("Download a copy",null,doBackup,{last:true,sub:"Everything is saved on this phone only"}),
     head("About"),
     standalone()?null:srow("Install the app",null,installSheet),
     srow("Version",VERSION),
@@ -918,18 +918,19 @@ function doImport(){var inp=document.getElementById("import-input");inp.value=""
     var jobs=[];if(j&&j.photos)Object.keys(need).forEach(function(pid){var d=j.photos[pid];if(typeof d==="string"&&d.indexOf("data:image/")===0)jobs.push(fetch(d).then(function(r){return r.blob();}).then(function(b){return putPhoto(pid,b);}).catch(function(){}));});
     Promise.all(jobs).then(function(){if(!n){toast("Nothing new in that file.");return;}if(save())toast("Imported "+n+(skip?", skipped "+skip+" already here":"")+".");show(cur);});
   },function(){toast("That file couldn't be read.");});};inp.click();}
-// Everything in one file: items, container type names, and photos. Used by "Download a backup" and the automatic backup.
+// Everything in one file: items, container type names, and photos. Used by "Download a copy" and the backup file.
 function backupBlob(){var ids={};list().forEach(function(e){if(e.photo)ids[e.photo]=1;});var photos={};
   return Promise.all(Object.keys(ids).map(function(id){return getPhoto(id).then(function(b){if(!b)return;return new Promise(function(res){var fr=new FileReader();fr.onload=function(){photos[id]=fr.result;res();};fr.onerror=function(){res();};fr.readAsDataURL(b);});});})).then(function(){
     return new Blob([JSON.stringify({app:"vacuum-pack-tracker",version:2,savedAt:new Date().toISOString(),types:types,entries:list(),photos:photos})],{type:"application/json"});});}
 function doBackup(){backupBlob().then(function(blob){var url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download="vacuum-pack-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},4000);
-    toast("Backup downloaded: "+pl(entries.size,"entry").replace("entrys","entries")+".");});}
-/* ---------- automatic backup ---------- */
+    toast("Copy downloaded: "+pl(entries.size,"entry").replace("entrys","entries")+".");});}
+/* ---------- backup file ---------- */
 // The backup file is chosen once with the phone's own save dialog; after every change the app rewrites it (2 s later).
-// Chrome may forget the permission between visits; then it is "paused" until one tap on Allow.
+// Chrome on Android forgets the permission between visits, so the first save of a visit may need one tap: until then
+// the list shows "Not backed up since …" with a Back up button. Opening the app without changing anything asks nothing.
 var ABKEY="vpt.backup",abHandle=null,abState="",abT=0;
-function abPrefs(){var d={on:false,name:"",last:""};try{var x=JSON.parse(localStorage.getItem(ABKEY)||"null");if(x)for(var k in d)if(k in x)d[k]=x[k];}catch(e){}return d;}
+function abPrefs(){var d={on:false,name:"",last:"",dirty:false};try{var x=JSON.parse(localStorage.getItem(ABKEY)||"null");if(x)for(var k in d)if(k in x)d[k]=x[k];}catch(e){}return d;}
 function setAbPrefs(p){try{localStorage.setItem(ABKEY,JSON.stringify(p));}catch(e){}}
 function abSupported(){return typeof window.showSaveFilePicker==="function";}
 function hStore(m){return idb.transaction("handles",m).objectStore("handles");}
@@ -938,34 +939,39 @@ function abKeep(hd){abHandle=hd;if(!idb)return;try{var r=hStore("readwrite").put
 function abForget(){abHandle=null;if(idb)try{hStore("readwrite").delete("backup");}catch(e){}}
 function abSet(st){if(abState===st)return;abState=st;if(cur&&(cur.v==="list"||cur.v==="settings"))show(cur);}
 function abPerm(hd){return hd.queryPermission?hd.queryPermission({mode:"readwrite"}):Promise.resolve("granted");}
+function abDirty(on){var p=abPrefs();if(p.dirty!==on){p.dirty=on;setAbPrefs(p);}}
+// Saves if Chrome allows it without asking; otherwise leaves the change marked as not backed up.
 function abWrite(){if(!abPrefs().on)return Promise.resolve();
-  return abGet().then(function(hd){if(!hd){abSet("paused");return;}
-    return abPerm(hd).then(function(st){if(st!=="granted"){abSet("paused");return;}
+  return abGet().then(function(hd){if(!hd){abSet("unsaved");return;}
+    return abPerm(hd).then(function(st){if(st!=="granted"){abSet("unsaved");return;}
       return backupBlob().then(function(blob){return hd.createWritable().then(function(w){return w.write(blob).then(function(){return w.close();});});})
-        .then(function(){var p=abPrefs();p.last=new Date().toISOString();setAbPrefs(p);if(abState==="ok"&&cur&&cur.v==="settings")show(cur);abSet("ok");});});
-  }).catch(function(){abSet("paused");});}
-function abSoon(){if(!abPrefs().on)return;clearTimeout(abT);abT=setTimeout(abWrite,2000);}
+        .then(function(){var p=abPrefs();p.last=new Date().toISOString();p.dirty=false;setAbPrefs(p);if(abState==="ok"&&cur&&cur.v==="settings")show(cur);abSet("ok");});});
+  }).catch(function(){abSet("unsaved");});}
+function abSoon(){if(!abPrefs().on)return;abDirty(true);clearTimeout(abT);abT=setTimeout(abWrite,2000);}
 function abStart(){
-  if(!abSupported()){toast("This browser can't keep a backup file up to date. Use Download a backup instead.");return;}
+  if(!abSupported()){toast("This browser can't keep a backup file. Use Download a copy instead.");return;}
   window.showSaveFilePicker({suggestedName:"vacuum-pack-backup.json",types:[{description:"Vacuum Pack backup",accept:{"application/json":[".json"]}}]}).then(function(hd){
-    abKeep(hd);setAbPrefs({on:true,name:hd.name||"vacuum-pack-backup.json",last:""});abState="";
-    return abWrite().then(function(){if(abState==="ok")toast("Automatic backup is on.");});
+    abKeep(hd);setAbPrefs({on:true,name:hd.name||"vacuum-pack-backup.json",last:"",dirty:true});abState="";
+    return abWrite().then(function(){if(abState==="ok")toast("Backup file is on.");});
   },function(err){if(!err||err.name!=="AbortError")toast("Couldn't set up the backup file. Try again.");});}
 function abAllow(){abGet().then(function(hd){if(!hd)return abStart();
-  (hd.requestPermission?hd.requestPermission({mode:"readwrite"}):Promise.resolve("granted")).then(function(st){if(st==="granted")abWrite();else toast("Backup is still paused. Chrome needs your OK to save the file.");},function(){abStart();});});}
-function abOff(){closeSheet();setAbPrefs({on:false,name:"",last:""});abForget();abState="";toast("Automatic backup is off. The file stays where it is.");show(cur);}
+  (hd.requestPermission?hd.requestPermission({mode:"readwrite"}):Promise.resolve("granted")).then(function(st){if(st==="granted")abWrite();else toast("Not backed up. Chrome needs your OK to save the file.");},function(){abStart();});});}
+function abOff(){closeSheet();setAbPrefs({on:false,name:"",last:"",dirty:false});abForget();abState="";toast("Backup file is off. The file stays where it is.");show(cur);}
 function abMenu(){var p=abPrefs();
-  sheet([h("h2",{text:"Automatic backup"}),h("p",{text:"Saved to "+p.name+" after every change. To restore, use Import a backup and choose that file."}),
+  sheet([h("h2",{text:"Backup file"}),h("p",{text:"Saved to "+p.name+" after every change. To restore, use Import a backup and choose that file."}),
     h("div",{style:"display:flex;flex-direction:column;gap:10px"},
       h("button",{class:"btn line",type:"button",on:{click:function(){closeSheet();abStart();}}},"Save it somewhere else"),
       h("button",{class:"btn line",type:"button",on:{click:abOff}},"Turn off"))]);}
-function abWhen(when){if(!when)return "";var d=new Date(when),t=d.toLocaleTimeString("en-CA",{hour:"numeric",minute:"2-digit"}),day=iso(d);return day===today()?t:nice(day)+", "+t;}
+// "10:21 p.m." today, otherwise the date.
+function abWhen(when){if(!when)return "";var d=new Date(when),day=iso(d);return day===today()?d.toLocaleTimeString("en-CA",{hour:"numeric",minute:"2-digit"}):nice(day);}
+function abSince(){var l=abPrefs().last;return l?"Not backed up since "+abWhen(l):"Not backed up yet";}
+function abUnsaved(){var p=abPrefs();return p.on&&(abState==="unsaved"||(abState!=="ok"&&p.dirty));}
 function abRow(){var p=abPrefs();
-  if(!p.on)return abSupported()?srow("Automatic backup","Off",abStart,{sub:"Keep a copy on your phone, updated as you go"}):null;
-  if(abState==="paused")return srow("Automatic backup","Paused",abAllow,{sub:"Chrome needs your OK again. Tap to allow."});
-  return srow("Automatic backup","On",abMenu,{sub:"Saved to "+p.name+(p.last?" at "+abWhen(p.last):"")});}
-function abNote(){if(!abPrefs().on||abState!=="paused")return null;
-  return h("button",{class:"abnote",type:"button",on:{click:abAllow}},h("span",{text:"Backup paused. Chrome needs your OK to keep saving."}),h("b",{text:"Allow"}));}
+  if(!p.on)return abSupported()?srow("Backup file","Off",abStart,{sub:"Keep a copy on your phone, saved as you go"}):null;
+  if(abUnsaved())return srow("Backup file","Not saved",abAllow,{sub:abSince()+". Tap to back up."});
+  return srow("Backup file","On",abMenu,{sub:p.name+(p.last?", saved "+abWhen(p.last):"")});}
+function abNote(){if(!abUnsaved())return null;
+  return h("button",{class:"abnote",type:"button",on:{click:abAllow}},h("span",null,h("strong",{text:abSince()})),h("b",{text:"Back up"}));}
 
 
 /* ---------- splash ---------- */
@@ -1064,7 +1070,7 @@ load();paintChrome();
 window.addEventListener("pagehide",function(){try{if(form)sessionStorage.setItem("vpt.draft",JSON.stringify({form:form,scanMode:scanMode}));else sessionStorage.removeItem("vpt.draft");}catch(e){}});
 badge();alertsSync();
 if(window.matchMedia){try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintChrome);}catch(e){}}
-openDB().then(loadPhotos).then(function(){if(cur.v==="list"||cur.v==="used"||cur.v==="item")show(cur);abWrite();});
+openDB().then(loadPhotos).then(function(){if(cur.v==="list"||cur.v==="used"||cur.v==="item")show(cur);});
 if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist().catch(function(){});}catch(e){}}
 if("serviceWorker" in navigator&&location.protocol==="https:"||location.hostname==="localhost"){try{navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}}
 })();

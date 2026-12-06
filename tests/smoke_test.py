@@ -228,7 +228,7 @@ with sync_playwright() as p:
 
     # Backup holds everything; a reload keeps it.
     with pg.expect_download() as dl:
-        pg.click("text=Download a backup")
+        pg.click("text=Download a copy")
     data = json.load(open(dl.value.path()))
     check("backup: entries", len(data["entries"]), 4)
     check("backup: types", data["types"], {"12": "Small tub"})
