@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2 (2026-12-14)
+
+- Fixed: the "Is it out of its container?" buttons were squashed to thin outlines. They're full height again.
+
 ## 0.9.1 (2026-12-06)
 
 - A cleaner Backup file sheet with an on/off switch. The Settings row always opens it: when off it explains what the backup does before anything happens; when on it shows the file and when it was saved, with "Save it somewhere else" (and "Back up now" when a change is waiting).
