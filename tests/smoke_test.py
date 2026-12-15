@@ -163,6 +163,8 @@ with sync_playwright() as p:
     pg.click("#sheet >> text=Cupboard")
     check("cupboard: asks about the container", pg.inner_text("#sheet h2"), "Is it out of its container?")
     check("cupboard: names the code", pg.inner_text("#sheet .tag"), "BBB2")
+    # Bug: the two buttons were squashed to a thin outline (.btn's flex:1 in a column); full height now.
+    check("cupboard: buttons are full height", pg.evaluate("[...document.querySelectorAll('#sheet .btn')].map(b => Math.round(b.getBoundingClientRect().height))"), [58, 58])
     pg.click("#sheet >> text=No, still sealed")
     pg.wait_for_timeout(500)
     e2 = pg.evaluate("JSON.parse(localStorage.getItem('vpt.v2')).find(e => e.name === 'Sample - Light Roast')")
